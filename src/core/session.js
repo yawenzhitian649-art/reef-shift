@@ -1,5 +1,5 @@
 import { Room, version, validState } from "./room.js";
-import { transport } from "../network/transport.js";
+import { transport } from "../network/transport.js?v=021";
 import { makeCode } from "../network/local.js";
 export function session({ mode, code, name, limit }, ui) {
   const host = mode !== "join",

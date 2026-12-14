@@ -1,5 +1,5 @@
 import { draw } from "../ui/render.js";
-import { session } from "./session.js";
+import { session } from "./session.js?v=021";
 import { colors, validName } from "./room.js";
 import { controls } from "../input/control.js";
 import { lookup, activate } from "../roles/registry.js";
