@@ -1,3 +1,4 @@
+import { onFloor, blocked } from "./lounge.js";
 import { plans } from "./plans.js";
 export const maps = plans.map((m, id) => {
   const [ox, oy, w, h] = m.crop,
@@ -30,7 +31,10 @@ export const maps = plans.map((m, id) => {
     return x >= r[0] - d && x <= r[2] + d && y >= r[1] - d && y <= r[3] + d;
   }
   const free = (x, y, d = 20) =>
-    regions.some((r) => inside(r, x, y, -d)) &&
+    regions.some((r, i) =>
+      id === 0 && i === 0 ? onFloor(x, y, d) : inside(r, x, y, -d),
+    ) &&
+    (id !== 0 || !blocked(x, y, d)) &&
     !walls.some((r) => inside(r, x, y, d));
   function visible(x, y, a, b) {
     let n = Math.ceil(Math.hypot(x - a, y - b) / 16);
@@ -63,7 +67,11 @@ export const maps = plans.map((m, id) => {
   ]);
   const vents = m.vents.map((q) => closest(...point(...q)));
   const roomAt = (x, y) =>
-    m.rooms[regions.findIndex((r) => inside(r, x, y))]?.[4] || "通路";
+    m.rooms[
+      regions.findIndex((r, i) =>
+        id === 0 && i === 0 ? onFloor(x, y) : inside(r, x, y),
+      )
+    ]?.[4] || "通路";
   return {
     ...m,
     markerPositions: m.vents,

@@ -25,3 +25,7 @@
 出発デッキ1440×960、船内1800×1200。src/maps/ship.js の部屋矩形から壁と通路を構成。操縦室、カフェテリア、通信室、電気室、保管庫、医務室。移動基準230単位/秒、半幅23。地図、設定、名前、人数、進捗を表示。装備チェックとソナーは端末ごとの動作確認用。
 src/roles/ は個別ファイルを registry に登録。id/name/team/description/button/ability/cooldown（秒）/settings/canUse/use/wins/onEvent を定義。陣営IDは拡張可能。crew と impostor は定義のみ。echo は共通操作テスト。No.003で配役と勝敗を接続する。
 通信の詳細は ../src/network/DESIGN.md。
+
+## No.005 小型ラウンジ
+承認01の部屋配置と03の家具縮尺を使用。src/maps/lounge.js が床と家具の座標原本。時計回りの凸多角形と楕円・矩形の足元判定を使用する。通路は plans.js の既存領域と合成。旧判定との混在防止のため通信版は orbit-6.0。
+assets/maps/small/lounge/ に PNG または WebP を配置し src/ui/lounge.js の files にファイル名を指定する。例 {floor:"floor.webp",west:"tray.png"}。floor と walls は原点 (1176,0)、1744×1904、壁は床を透過。meeting は456×316、west と east は380×276、seat は516×194、plantL と plantR は96×132。家具は下端中央を揃える。外形変更時は fixtures も更新。全体背景 pack が優先。単体HTMLは再ビルドが必要。画面内の部屋だけを合成し、画面外でキャッシュ参照を解放。旧背景と原本シートは常駐。

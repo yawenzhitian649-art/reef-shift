@@ -6,7 +6,7 @@ with sync_playwright() as pw:
  p=b.new_page(viewport={'width':1600,'height':900},has_touch=True);p.set_default_timeout(2200)
  p.on('pageerror',lambda e: print(str(e)[:150]))
  for j in range(3):
-  p.goto(Path('../Orbit-5.html').resolve().as_uri())
+  p.goto(Path('../Orbit-6.html').resolve().as_uri())
   p.click('#solo');assert p.input_value('#nick')=='プレイヤー1';p.select_option('#plan',str(j));p.click('#submit');p.wait_for_timeout(450)
   for w,h in [(1600,900),(1200,900)]:
    p.set_viewport_size({'width':w,'height':h});p.wait_for_timeout(150)

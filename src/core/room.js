@@ -5,7 +5,7 @@ import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-5.0";
+export const version = "orbit-6.0";
 export const colors = [
   "#ff6656",
   "#40cef6",

@@ -1,3 +1,4 @@
+import { lounge, clearLounge } from "./lounge.js";
 import { installArt } from "../maps/artwork.js";
 import { maps } from "../maps/approved.js";
 const sheets = [
@@ -219,6 +220,8 @@ export function scene(c, m, actors, p, w, h, map, t) {
       );
     }
   }
+  if (m.id === 0 && !m.fullArt) lounge(c, sheets[2]);
+  else clearLounge();
   if (map) {
     for (const grate of m.grates) c.drawImage(...grate);
     for (const r of m.rooms.slice(0, m.locations.length)) {

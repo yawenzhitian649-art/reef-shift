@@ -20,6 +20,7 @@ export async function installArt(map, pack = artwork[map.id]) {
     ? { canvas: await load(pack.platform) }
     : map.platform;
   map.layer = floor;
+  map.fullArt = true;
   map.furniture = pieces;
   map.platform = platform;
 }
