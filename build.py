@@ -1,8 +1,10 @@
+"""Bundle the release for offline practice. Run in project root with Node and esbuild."""
 from pathlib import Path
-import re
-html=Path('index.html').read_text().replace('<link rel="stylesheet" href="css/main.css">','<style>'+Path('css/main.css').read_text()+'</style>')
-parts=[]
-for module in ['roles/echo','roles/registry','maps/bay','player/move','input/control','network/local','tasks/checks','ui/render','core/main']:
-    code=Path('src/'+module+'.js').read_text()
-    parts.append(re.sub('^import .*$', '',code,flags=re.M).replace('export default','const echo=').replace('export ',''))
-Path('../ReefShift.html').write_text(html.replace(' src="src/core/main.js">','>\n'+'\n'.join(parts)),encoding='utf8')
+import subprocess, os
+html=Path('index.html').read_text(encoding='utf8')
+css=Path('css/main.css').read_text(encoding='utf8')
+peer=Path('vendor/peerjs.min.js').read_text(encoding='utf8')
+bundle=subprocess.check_output([os.getenv('ESBUILD','esbuild'),'src/core/main.js','--bundle','--format=iife']).decode()
+html=html.replace('<link rel="stylesheet" href="css/main.css" />','<style>'+css+'</style>')
+html=html.replace('<script src="vendor/peerjs.min.js"></script>\n  <script type="module" src="src/core/main.js"></script>','<script>'+peer+'\n</script><script>'+bundle+'</script>')
+Path('../ReefShift.html').write_text(html,encoding='utf8')

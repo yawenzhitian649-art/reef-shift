@@ -1,1 +1,1 @@
-export const checks=['移動する','ソナーを使う']
+export const checks = ["移動する", "ソナーを使う"];

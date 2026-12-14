@@ -1,5 +1,5 @@
-# No.001
-横画面優先。Canvas 2D、DOM操作部、Pointer Events。マップ bay は1440×960、中央出現、速度上限230単位/秒、半幅23の矩形、軸別判定。カメラは自機中心。
-作成時の定員は4〜15、コードは6桁英数字。参加は書式確認のみ。各回独立、退出で破棄。
-役職は src/roles/echo.js の形式で別ファイルを作り registry.js で register。時間は秒、ready は個人別。勝利判定の呼び出しは対戦実装時。タスクは起動チェック2種。追加時は checks と core の判定・progress 最大値を更新。
-通信設計案は src/network/DESIGN.md を参照。
+# No.002 確定仕様
+既存URLのまま ORBIT SHIFT へ改称。Canvas 2D、横向きタッチ・キーボード。作成・参加と操作練習を独立。名前1〜10 UTF-16単位、参加コードは大文字小文字を区別しない英数字6文字。定員4〜15。設定で色変更、ホストは速度0.75/1/1.25/1.5倍を選択。4人以上で開始、開始後は設定固定・参加不可。探索は退出まで継続。
+出発デッキ1440×960、船内1800×1200。src/maps/ship.js の部屋矩形から壁と通路を構成。操縦室、カフェテリア、通信室、電気室、保管庫、医務室。移動基準230単位/秒、半幅23。地図、設定、名前、人数、進捗を表示。装備チェックとソナーは端末ごとの動作確認用。
+src/roles/ は個別ファイルを registry に登録。id/name/team/description/button/ability/cooldown（秒）/settings/canUse/use/wins/onEvent を定義。陣営IDは拡張可能。crew と impostor は定義のみ。echo は共通操作テスト。No.003で配役と勝敗を接続する。
+通信の詳細は ../src/network/DESIGN.md。

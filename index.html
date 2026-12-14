@@ -1,15 +1,82 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>REEF SHIFT</title>
-<link rel="stylesheet" href="css/main.css">
-<canvas></canvas>
-<main>
-<small>◆　深海観測基地　 /　07</small>
-<h1>REEF<br><em>SHIFT</em></h1>
-<section><button id="create">ルームを作成　＋</button><button id="join">コードで参加　→</button></section>
-<form hidden><strong></strong><input id="nick" aria-label="名前" maxlength="10" required placeholder="名前" value="ミナト">
-<input id="code" aria-label="コード" placeholder="英数字6文字" required pattern="[A-Za-z0-9]{6}" maxlength="6">
-<select aria-label="定員"></select><button>ロビーへ　→</button><button type="button" id="back">戻る</button></form>
-<p>ローカル体験版　·　通信なし</p>
-</main>
-<aside hidden><header><article>起動チェック <progress max="2" value="0"></progress><div id="tasks"></div></article><b></b><button id="exit">退出</button></header>
-<div id="stick"><i></i></div><button id="pulse">◎<br>ソナー</button></aside>
-<script type="module" src="src/core/main.js"></script></html>
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>ORBIT SHIFT｜軌道船の人狼</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <canvas></canvas>
+  <main>
+    <small>✦　軌道船の人狼　 /　02</small>
+    <h1>ORBIT<br /><em>SHIFT</em></h1>
+    <section>
+      <button id="create">ルームを作成　＋</button
+      ><button id="join">コードで参加　→</button
+      ><button id="solo">ひとりで練習</button>
+    </section>
+    <form hidden>
+      <strong></strong
+      ><label
+        >名前<input
+          id="nick"
+          maxlength="10"
+          required
+          value="ミナト"
+          autocomplete="off"
+      /></label>
+      <input
+        id="code"
+        aria-label="コード"
+        placeholder="英数字6文字"
+        required
+        pattern="[A-Za-z0-9]{6}"
+        maxlength="6"
+        autocomplete="off"
+      />
+      <select aria-label="定員"></select
+      ><small id="warning"
+        >P2P通信では相手にIPアドレスが伝わる場合があります。知り合いと遊んでください。</small
+      >
+      <button id="submit">出発デッキへ　→</button
+      ><button type="button" id="back">戻る</button>
+    </form>
+    <p role="alert"></p>
+  </main>
+  <aside hidden>
+    <header>
+      <article>
+        装備チェック <progress max="2" value="0"></progress>
+        <div id="tasks"></div>
+      </article>
+      <b id="room"></b>
+      <nav>
+        <button id="map">地図</button><button id="settings">設定</button
+        ><button id="exit">退出</button>
+      </nav>
+    </header>
+    <div id="stick"><i></i></div>
+    <button id="start" hidden>開始</button
+    ><button id="pulse">◎<br />ソナー</button>
+    <output></output>
+    <dialog>
+      <button id="close">閉じる</button>
+      <h2>船内設定</h2>
+      <label
+        >移動速度
+        <select id="speed">
+          <option>0.75</option>
+          <option selected>1</option>
+          <option>1.25</option>
+          <option>1.5</option>
+        </select>
+        倍</label
+      >
+      <h3>宇宙服の色</h3>
+      <div id="palette"></div>
+      <h3>乗員</h3>
+      <div id="names"></div>
+    </dialog>
+  </aside>
+  <script src="vendor/peerjs.min.js"></script>
+  <script type="module" src="src/core/main.js"></script>
+</html>
