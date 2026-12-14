@@ -1,6 +1,6 @@
 # 通信設計 0.2
-PeerJS 1.5.5 を同梱。https://peerjs.com/ の無料クラウドで SDP・ICE を交換。Google STUN で外部候補を取得。TURN は未設定。対称NAT、UDP制限、WebSocket制限等で接続できない場合がある。公式FAQ https://peerjs.com/client/faq では多数の同時接続で性能が低下しうる。無料枠の永続性や稼働率保証は未確認。新規契約・API鍵なし。
+PeerJS 1.5.5 を同梱。https://peerjs.com/ の無料クラウドで SDP・ICE を交換。Google STUN で外部候補を取得。PeerJS 1.5.5 の標準TURN候補（欧州・米国）を使用。中継の可用性保証なし。対称NAT、UDP制限、WebSocket制限等で接続できない場合がある。公式FAQ https://peerjs.com/client/faq では多数の同時接続で性能が低下しうる。無料枠の永続性や稼働率保証は未確認。新規契約・API鍵なし。
 
-transport.js は接続、送信、切断を担当。ホストIDは reefshift- とランダム6文字。重複時は3回まで再抽選。参加者はホスト1台にだけ接続。DataChannel は reliable、JSON。接続待ちは18秒、接続後hello待ち5秒、無通信10秒程度で切断。仲介切断時もルームを終了。再入室は新規扱い。ホスト移行なし。
+transport.js は接続、送信、切断を担当。ホストIDは reefshift- とランダム6文字。重複時は3回まで再抽選。参加者はホスト1台にだけ接続。DataChannel は reliable、JSON。仲介を含む参加待ちは28秒、DataChannel開通待ちは約20秒、接続後hello待ち5秒、無通信10秒程度で切断。仲介切断時もルームを終了。再入室は新規扱い。ホスト移行なし。
 core/session.js が hello → welcome / reject → state を管理。ホストはチャネルから送信者を割り当てる。core/room.js でバージョン・名前・定員・開始状態を検証。入力20Hz、ホストのみ座標と衝突を計算。連番逆行、非有限値、範囲外は無視。400msで移動入力失効。公開状態は10Hzと入退室時に送信し描画側で補間。件数・長さの制限は復号後の検査であり、耐攻撃性を保証しない。
 秘密情報は公開スナップショットから除外。次回は配役を各自のチャネルだけに送る。ホストは全情報を保持する。現状はニックネームとコードのみで、本人認証、入室承認、再接続トークンなし。

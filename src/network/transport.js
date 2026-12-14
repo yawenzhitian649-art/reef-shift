@@ -1,7 +1,7 @@
 import { makeCode } from "./local.js";
 const config = {
   secure: true,
-  config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+  // Use PeerJS 1.5.5 default STUN and TURN servers.
 };
 const errors = {
   "socket-error":
@@ -34,7 +34,7 @@ export function transport(host, code, events) {
     if (!link) return;
     links.delete(id);
     link.c.close();
-    if (!closed) events.lost(id);
+    if (!closed) events.lost(id, link.stage);
   }
   function bind(c) {
     if (!c || closed || links.size >= 24 || (!host && links.size)) {
@@ -44,6 +44,18 @@ export function transport(host, code, events) {
     const id = host ? next++ : 0;
     const link = { c, last: performance.now(), count: 0 };
     links.set(id, link);
+    const pc = c.peerConnection;
+    link.stage = "接続応答待ち";
+    pc?.addEventListener("signalingstatechange", () => {
+      if (pc.remoteDescription) link.stage = "通信経路を確認中";
+    });
+    pc?.addEventListener("iceconnectionstatechange", () => {
+      const state = pc.iceConnectionState;
+      if (state === "checking") link.stage = "通信経路を確認中";
+      if (state === "failed") link.stage = "通信経路の確立に失敗";
+      if (state === "connected" || state === "completed")
+        link.stage = "データ通信の開始待ち";
+    });
     c.on("open", () => {
       if (!closed && links.has(id)) events.open(id);
     });
@@ -67,7 +79,7 @@ export function transport(host, code, events) {
   const timer = setInterval(() => {
     for (const [id, l] of links) {
       l.count = 0;
-      if (performance.now() - l.last > 10000) drop(id);
+      if (performance.now() - l.last > (l.c.open ? 10000 : 20000)) drop(id);
     }
   }, 1000);
   function close() {

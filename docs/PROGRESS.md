@@ -4,3 +4,4 @@
 
 # No.002
 2プロセスのChromiumとテスト用PeerServer・ループバックSTUNで実DataChannelを検証。4人・15人相当で入室、移動、満員拒否、開始、切断を確認。端末間・回線間の速度保証なし。開発環境のPeerJS Cloud接続はWebSocket失敗。通常のsandbox iframeで練習、地図、設定、退出を確認。次は公開環境の接続実績を集め、配役・勝利条件・会議を実装する。
+GitHub Pages でホスト作成・コード発行・移動を確認。STUNのみでは別タブが接続できず、PeerJS標準の中継候補を復元。

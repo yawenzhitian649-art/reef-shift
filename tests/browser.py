@@ -12,7 +12,7 @@ def page(browser):
  if not cloud:
   def local(route):
    r=route.fetch()
-   route.fulfill(response=r,body=r.text().replace('secure: true','host:"127.0.0.1",port:9000,path:"/",secure:false').replace('iceServers: [{ urls: "stun:stun.l.google.com:19302" }]','iceServers: [{urls:"stun:127.0.0.1:3479"}]'))
+   route.fulfill(response=r,body=r.text().replace('secure: true','host:"127.0.0.1",port:9000,path:"/",secure:false,config:{iceServers:[{urls:"stun:127.0.0.1:3479"}]}'))
   p.route('**/transport.js',local)
  def watch(route):
   r=route.fetch()

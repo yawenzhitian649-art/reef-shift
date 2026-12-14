@@ -108,12 +108,14 @@ export function session({ mode, code, name, limit }, ui) {
       ui.state(m.state, me);
     }
   }
-  function lost(id) {
+  function lost(id, stage) {
     if (!host)
       return fail(
         active
           ? "ホストとの通信が切れました"
-          : "ホストと接続できません。通信環境を確認してください",
+          : "ホストと接続できません（" +
+              stage +
+              "）。回線のWebRTC対応を確認してください",
       );
     clearTimeout(pending.get(id));
     pending.delete(id);
@@ -126,7 +128,7 @@ export function session({ mode, code, name, limit }, ui) {
         fail(
           "接続がタイムアウトしました。回線やWebRTCの利用制限を確認してください",
         ),
-      18000,
+      28000,
     );
     try {
       net = transport(host, host ? makeCode() : code, {
