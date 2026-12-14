@@ -21,7 +21,7 @@
           id="nick"
           maxlength="10"
           required
-          value="ミナト"
+          value="プレイヤー1"
           autocomplete="off"
       /></label>
       <input
@@ -37,7 +37,7 @@
       ><small id="warning"
         >P2P通信では相手にIPアドレスが伝わる場合があります。知り合いと遊んでください。</small
       >
-      <button id="submit">出発デッキへ　→</button
+      <select id="plan" aria-label="マップ選択"><option value="0">小型　4～6人</option><option value="1">中型　7～10人</option><option value="2">大型　11～15人</option></select><button id="submit">出発デッキへ　→</button
       ><button type="button" id="back">戻る</button>
     </form>
     <p role="alert"></p>
@@ -45,22 +45,22 @@
   <aside hidden>
     <header>
       <article>
-        装備チェック <progress max="2" value="0"></progress>
+        <span id="count"></span><progress max="3" value="0"></progress>
         <div id="tasks"></div>
       </article>
       <b id="room"></b>
       <nav>
         <button id="map">地図</button><button id="settings">設定</button
-        ><button id="exit">退出</button>
+        >
       </nav>
     </header>
     <div id="stick"><i></i></div>
     <button id="start" hidden>開始</button
     ><button id="pulse">◎<br />ソナー</button>
-    <output></output>
+    <button id="use" aria-label="使用"></button><button id="report" aria-label="通報" disabled></button><footer></footer><output></output>
     <dialog>
       <button id="close">閉じる</button>
-      <h2>船内設定</h2>
+      <button id="exit">退出</button><h2>船内設定</h2><select id="choice" aria-label="ホストのマップ選択"></select><details><summary>役職図鑑・設定</summary><div id="book"></div></details>
       <label
         >移動速度
         <select id="speed">

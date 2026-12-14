@@ -1,10 +1,15 @@
 import { Room, version, validState } from "./room.js";
 import { transport } from "../network/transport.js?v=021";
 import { makeCode } from "../network/local.js";
-export function session({ mode, code, name, limit }, ui) {
+export function session({ mode, code, name, limit, mapId }, ui) {
   const host = mode !== "join",
     solo = mode === "solo";
   const room = host ? new Room(limit, name) : null;
+  if (room) {
+    room.mapId = mapId ?? 0;
+    room.solo = solo;
+    if (solo) room.command(0, { t: "start" });
+  }
   let me = host ? 0 : null,
     net,
     seq = 0,
@@ -36,8 +41,12 @@ export function session({ mode, code, name, limit }, ui) {
   function publish() {
     const state = room.snapshot();
     for (const id of room.members.keys())
-      if (id) net.send(id, { t: "state", state });
-    ui.state(state, me);
+      if (id)
+        net.send(id, {
+          t: "state",
+          state: { ...state, job: room.members.get(id).job || "crew" },
+        });
+    ui.state({ ...state, job: room.members.get(0).job || "crew" }, me);
   }
   function ready(key) {
     clearTimeout(deadline);
@@ -54,7 +63,11 @@ export function session({ mode, code, name, limit }, ui) {
         room.tick(now, (now - last) / 1000);
         last = now;
         if (++tick % 2 === 0) publish();
-        else ui.state(room.snapshot(), me);
+        else
+          ui.state(
+            { ...room.snapshot(), job: room.members.get(0).job || "crew" },
+            me,
+          );
       }
     }, 50);
   }

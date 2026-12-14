@@ -1,3 +1,5 @@
+import { actor, scene } from "./art.js";
+import { maps } from "../maps/approved.js";
 import { world } from "../maps/ship.js";
 import { colors } from "../core/room.js";
 const canvas = document.querySelector("canvas");
@@ -33,39 +35,6 @@ function label(text, x, y, size, color = "white") {
   c.strokeText(text, x, y);
   c.fillStyle = color;
   c.fillText(text, x, y);
-}
-function suit(x, y, size, face, color, steps, t) {
-  c.save();
-  c.translate(x, y);
-  c.scale(face * size, size);
-  const stride = Math.sin(steps / 13) * 6;
-  for (const side of [-1, 1]) {
-    const foot = side * stride;
-    box(side * 9 - 7 + foot, 6 - Math.max(0, foot), 16, 17, 6, color, 3);
-    box(side * 9 - 7 + foot, 17 - Math.max(0, foot), 17, 6, 3, "#41466b", 2);
-  }
-  c.translate(0, -Math.abs(stride) * 0.45 + Math.sin(t * 2));
-  box(-25, -13, 18, 27, 6, "#67719a", 3);
-  box(-25, -8, 9, 14, 3, "#fdb853", 2);
-  box(-15, -13, 32, 28, 10, color, 3);
-  box(-12, -4, 25, 9, 3, "#f6f5ef", 2);
-  box(0, -3, 6, 6, 1, "#10cbbe");
-  for (const side of [-1, 1])
-    oval(side * 18, 5 + side * stride, 6, 8, color, 2.5);
-  box(-16, -43, 3, 16, 1, ink);
-  oval(-15, -43, 4, 4, "#ffcf41", 2);
-  oval(0, -18, 24, 21, color, 3);
-  box(-11, -32, 34, 27, 12, "#e6e9ee", 2.5);
-  const g = c.createLinearGradient(0, -29, 0, -7);
-  g.addColorStop(0, "#60eaff");
-  g.addColorStop(0.45, "#2760a6");
-  g.addColorStop(1, "#111838");
-  box(-8, -29, 29, 21, 10, g, 2);
-  oval(2, -24, 5, 2, "#ffffffcc");
-  oval(10, -24, 1.6, 1.6, "white");
-  oval(-18, -17, 7, 9, "#dce3f0", 2);
-  oval(-18, -17, 4, 5, color, 1.6);
-  c.restore();
 }
 function space(w, h, t) {
   const g = c.createRadialGradient(
@@ -129,7 +98,8 @@ function title(w, h, t) {
     c.save();
     c.translate(w * x, h * y + Math.sin(t + i) * 10);
     c.rotate(a + 0.08 * Math.sin(t));
-    suit(0, 0, u * s, -1, colors[i], t * 18, t);
+    c.scale(u * s, u * s);
+    actor(c, { x: 0, y: 40, face: -1, color: i }, colors[i]);
     c.restore();
   }
 }
@@ -185,7 +155,7 @@ function deck(m) {
   }
 }
 let cached, layer;
-export function draw(t, actors, me, playing, map) {
+export function draw(t, actors, me, playing, map, mapId) {
   const w = innerWidth,
     h = innerHeight,
     d = Math.min(devicePixelRatio, 2);
@@ -204,6 +174,7 @@ export function draw(t, actors, me, playing, map) {
   }
   const self = actors.get(me);
   if (!self) return title(w, h, t);
+  if (playing) return scene(c, maps[mapId], actors, self, w, h, map, t);
   const m = world(playing);
   const z = map
     ? Math.min((w * 0.86) / m.w, (h * 0.64) / m.h)
@@ -240,7 +211,7 @@ export function draw(t, actors, me, playing, map) {
       continue;
     }
     oval(p.x, p.y + 19, 28, 9, p === self ? "#89ffee90" : "#0c102799");
-    suit(p.x, p.y, 1, p.face, colors[p.color], p.steps, t);
-    label(p.name, p.x, p.y - 54, 16, p === self ? "#ffe36a" : "white");
+    actor(c, { ...p, y: p.y + 20 }, colors[p.color]);
+    label(p.name, p.x, p.y - 78, 16, p === self ? "#ffe36a" : "white");
   }
 }

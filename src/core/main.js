@@ -1,3 +1,5 @@
+import { listRoles } from "../roles/registry.js";
+import { maps, nearby } from "../maps/approved.js";
 import { draw } from "../ui/render.js";
 import { session } from "./session.js?v=021";
 import { colors, validName } from "./room.js";
@@ -26,7 +28,39 @@ let mode,
   previous = "",
   actors = new Map();
 for (let i = 4; i <= 15; i++) cap.add(new Option("定員　" + i + "人", i));
+const plan = $("#plan"),
+  choice = $("#choice");
+choice.innerHTML = plan.innerHTML;
+choice.onchange = () => game.command({ t: "plan", mapId: +choice.value });
+try {
+  $("#nick").value =
+    localStorage.getItem("orbit.preview.name") || "プレイヤー1";
+} catch {}
+const fields = listRoles().map((r, i) => {
+  let box = document.createElement("div");
+  let title = document.createElement("strong");
+  title.textContent = r.name + " ／ " + r.description;
+  box.append(title);
+  $("#book").append(box);
+  return ["出現率％", "人数", "再使用秒", "範囲"].map((label, j) => {
+    let a = document.createElement("input");
+    a.type = "number";
+    a.min = 0;
+    a.max = [100, 15, 90, 600][j];
+    a.step = j === 2 ? 0.5 : 1;
+    box.append(label, a);
+    a.onchange = () => {
+      if (a.checkValidity())
+        game.command({
+          t: "rules",
+          rules: fields.map((row) => row.map((b) => +b.value)),
+        });
+    };
+    return a;
+  });
+});
 function menu(m) {
+  plan.hidden = m === "join";
   mode = m;
   $("section").hidden = $("h1").hidden = !!m;
   form.hidden = !m;
@@ -68,15 +102,42 @@ function pulse() {
     toggleMap();
     return;
   }
-  activate(p, performance.now() / 1000);
+  if (!state.playing) {
+    activate(p, performance.now() / 1000);
+    return;
+  }
+  const a = nearby(maps[state.mapId], p);
+  if (a.dest) {
+    game.command({ t: "use" });
+    notice(a.label);
+    return;
+  }
+  if (["ベント", "緊急会議"].includes(a.label)) {
+    notice(a.label + "（対戦処理は未実装）");
+    return;
+  }
+  if (a.label !== "通路") {
+    if (p.visited.size < 3) p.visited.add(a.label);
+    notice(a.label + "を確認");
+  }
 }
-button.onpointerdown = pulse;
-button.onclick = (e) => {
+button.onclick = () => {
+  const p = actors.get(me);
+  if (p && activate(p, performance.now() / 1000)) {
+    const rule = state.rules[listRoles().findIndex((r) => r.id === p.role)];
+    p.ready = performance.now() / 1000 + rule[2];
+    if (p.wave) p.wave.range = rule[3];
+  }
+};
+const use = $("#use");
+use.onpointerdown = pulse;
+use.onclick = (e) => {
   if (!e.detail) pulse();
 };
 const input = controls($("#stick"), pulse);
 function toggleMap() {
   map = !map;
+  hud.classList.toggle("overview", map);
   input.reset();
   $("#map").textContent = map ? "戻る" : "地図";
   previous = "";
@@ -105,7 +166,7 @@ function receive(s, id) {
     previous = "";
     if (s.playing) {
       dialog.close();
-      notice("船内探索を開始しました");
+      if (!solo) notice("配役　" + (lookup(s.job)?.name || "クルー"));
     }
   }
   for (const [i, p] of actors)
@@ -116,7 +177,13 @@ function receive(s, id) {
   for (const p of s.list) {
     if (!actors.has(p.id)) {
       if (!changed) notice(p.name + " が参加しました");
-      actors.set(p.id, { ...p, role: "echo", ready: 0, active: true });
+      actors.set(p.id, {
+        ...p,
+        role: "echo",
+        visited: new Set(),
+        ready: 0,
+        active: true,
+      });
     }
     actors.get(p.id).target = p;
   }
@@ -125,8 +192,18 @@ function receive(s, id) {
     "/" +
     s.speed +
     "/" +
-    s.playing;
+    s.playing +
+    JSON.stringify([s.mapId, s.rules]);
   if (state?.signature !== signature) {
+    choice.value = s.mapId;
+    choice.disabled = !host || s.playing;
+    fields.forEach((row, i) =>
+      row.forEach((a, j) => {
+        a.value = s.rules[i][j];
+        a.disabled = !host || s.playing || i === 1 || (j >= 2 && i !== 0);
+      }),
+    );
+    hud.classList.toggle("playing", s.playing);
     $("#room").textContent =
       key +
       "　" +
@@ -170,8 +247,18 @@ form.onsubmit = $("#submit").onclick = (e) => {
   }
   $("#submit").disabled = true;
   $("p").textContent = "通信を確立中…";
+  try {
+    localStorage.setItem("orbit.preview.name", name);
+  } catch {}
+  hud.classList.remove("overview");
   game = session(
-    { mode, name, code: code.value.toUpperCase(), limit: +cap.value },
+    {
+      mode,
+      name,
+      mapId: +plan.value,
+      code: code.value.toUpperCase(),
+      limit: +cap.value,
+    },
     {
       enter(k, h, l) {
         key = k;
@@ -194,17 +281,35 @@ function frame(ms) {
     const k = 1 - Math.exp(-Math.max(0, t - last) * 24);
     for (const p of actors.values()) {
       for (const a of ["x", "y", "steps"]) p[a] += (p.target[a] - p[a]) * k;
+      p.moving = Math.abs(p.target.steps - p.steps) > 0.2;
+      p.tint = colors[p.target.color];
+      p.lift = p.target.lift;
       p.face = p.target.face;
       p.color = p.target.color;
     }
     const p = actors.get(me),
-      done = [p.steps > 0, !!p.wave],
+      done = state.playing
+        ? [1, 2, 3].map((n) => p.visited.size >= n)
+        : [p.steps > 0, !!p.wave],
       wait = Math.max(0, Math.ceil(p.ready - t));
+    p.role = state.playing && !solo && lookup(state.job) ? state.job : "echo";
+    button.hidden = !state.playing || p.role !== "echo";
+    $("footer").textContent = state.playing
+      ? maps[state.mapId].roomAt(p.x, p.y)
+      : "出発デッキ";
     const signature = done.join() + wait + map;
     if (previous !== signature) {
-      $("#tasks").innerText = checks
-        .map((s, i) => (done[i] ? "✓ " : "○ ") + s)
-        .join("\n");
+      $("progress").max = done.length;
+      $("#count").textContent =
+        "完了したタスクの合計: " +
+        done.filter(Boolean).length +
+        "/" +
+        done.length;
+      $("#tasks").innerText = state.playing
+        ? "タスク：\n各部屋で使用して点検 (" +
+          done.filter(Boolean).length +
+          "/3)"
+        : checks.map((s, i) => (done[i] ? "✓ " : "○ ") + s).join("\n");
       $("progress").value = done.filter(Boolean).length;
       const role = lookup(p.role);
       button.innerText = map
@@ -214,7 +319,7 @@ function frame(ms) {
     }
     if (ms > noticeEnd && $("output").textContent) $("output").textContent = "";
   }
-  draw(t, actors, me, state?.playing, map);
+  draw(t, actors, me, state?.playing, map, state?.mapId);
   last = t;
   requestAnimationFrame(frame);
 }

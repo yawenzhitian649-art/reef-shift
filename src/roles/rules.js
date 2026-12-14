@@ -1,0 +1,54 @@
+import { listRoles } from "./registry.js";
+export const defaults = () =>
+  listRoles().map((r) => [
+    r.id === "echo" ? 0 : 100,
+    r.id === "crew" ? 15 : 1,
+    r.cooldown,
+    r.settings.range || 0,
+  ]);
+export const validRules = (a) =>
+  Array.isArray(a) &&
+  a.length === listRoles().length &&
+  a.every(
+    (v) =>
+      Array.isArray(v) &&
+      v.length === 4 &&
+      v.every(
+        (x, i) =>
+          Number.isFinite(x) &&
+          x >= 0 &&
+          x <= [100, 15, 90, 600][i] &&
+          (i === 2 || Number.isInteger(x)),
+      ),
+  );
+export function deal(players, rules) {
+  const bag = [...players],
+    n = bag.length;
+  for (let i = n - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+  for (const p of bag) p.job = "crew";
+  const roles = listRoles();
+  for (let i of roles
+    .map((_, i) => i)
+    .sort(
+      (a, b) =>
+        Number(roles[b].team === "impostor") -
+        Number(roles[a].team === "impostor"),
+    )) {
+    const r = roles[i];
+    if (r.id === "crew") continue;
+    const [rate, max] = rules[i];
+    for (
+      let j = 0;
+      j <
+        Math.min(
+          max,
+          r.team === "impostor" ? Math.max(1, Math.floor(n / 5)) : n,
+        ) && bag.length;
+      j++
+    )
+      if (Math.random() * 100 < rate) bag.pop().job = r.id;
+  }
+}

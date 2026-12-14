@@ -7,4 +7,7 @@ peer=Path('vendor/peerjs.min.js').read_text(encoding='utf8')
 bundle=subprocess.check_output([os.getenv('ESBUILD','esbuild'),'src/core/main.js','--bundle','--format=iife']).decode()
 html=html.replace('<link rel="stylesheet" href="css/main.css?v=021" />','<style>'+css+'</style>')
 html=html.replace('<script src="vendor/peerjs.min.js"></script>\n  <script type="module" src="src/core/main.js?v=021"></script>','<script>'+peer+'\n</script><script>'+bundle+'</script>')
-Path('../ReefShift.html').write_text(html,encoding='utf8')
+import base64,json
+images={str(p):'data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode() for p in Path('docs/design/reference').glob('*.png')}
+html=html.replace('<canvas>', '<script>window.art='+json.dumps(images)+'</script><canvas>')
+Path('../Orbit-3.html').write_text(html,encoding='utf8')

@@ -31,8 +31,8 @@ def join(b,key,i):
  return p
 def touch(p):
  s=p.context.new_cdp_session(p)
- a=dict(x=190,y=630,id=1)
- j=dict(x=900,y=640,id=2)
+ a=dict(x=176,y=648,id=1)
+ j=dict(x=926,y=672,id=2)
  for kind,points in [('touchStart',[a]),('touchStart',[a,j]),('touchEnd',[a]),('touchEnd',[])]:
   s.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=points))
   p.wait_for_timeout(180)
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
  def browser():return pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--no-sandbox','--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-renderer-backgrounding'])
  b=browser();b2=browser()
  h=page(b);h.screenshot(path='/tmp/title.png')
- h.click('#create');h.select_option('form select',str(size));h.click('#submit')
+ h.click('#create');h.select_option('form select:first-of-type',str(size));h.click('#submit')
  wait(h,'!!inspectRoom()')
  key=h.inner_text('#room').split()[0]
  print('host ready',flush=True)
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
  wait(h,'inspectRoom().list[1].steps>0')
  g.click('#settings');g.locator('#palette button').nth(3).click();g.click('#close')
  wait(h,'inspectRoom().list[1].color===3')
- g.click('#exit');wait(h,'inspectRoom().list.length===1')
+ g.click('#settings');g.click('#exit');wait(h,'inspectRoom().list.length===1')
  print('2 browsers: touch, moves, color, exit passed',flush=True)
  g.close()
  guests=[]
@@ -66,8 +66,9 @@ with sync_playwright() as pw:
  for p in guests:wait(p,f'inspectRoom().list.length==={size}')
  extra=join(b2,key,99);wait(extra,'document.querySelector("p").textContent.includes("満員")')
  extra.close()
- h.click('#start')
- for p in guests:wait(p,'inspectRoom().playing')
+ h.click('#settings');h.select_option('#choice','2');h.click('#close');wait(guests[0],'inspectRoom().mapId===2');h.click('#start')
+ for p in guests:wait(p,'inspectRoom().playing && inspectRoom().mapId===2')
+ assert sorted(p.evaluate('inspectRoom().job') for p in [h]+guests)==['crew']*(size-1)+['impostor']
  for p in guests:p.keyboard.down('d')
  wait(h,'inspectRoom().list.slice(1).every(p=>p.steps>0)')
  for p in guests:p.keyboard.up('d')

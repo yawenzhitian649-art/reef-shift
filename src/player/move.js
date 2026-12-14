@@ -22,10 +22,12 @@ export function move(p, map, [dx, dy], dt, speed = 1) {
     const old = p[axis];
     p[axis] = Math.max(r, Math.min(max - r, old + d * k));
     if (
-      map.walls.some(
-        ([x, y, w, h]) =>
-          p.x > x - r && p.x < x + w + r && p.y > y - r && p.y < y + h + r,
-      )
+      map.free
+        ? !map.free(p.x, p.y)
+        : map.walls.some(
+            ([x, y, w, h]) =>
+              p.x > x - r && p.x < x + w + r && p.y > y - r && p.y < y + h + r,
+          )
     )
       p[axis] = old;
     p.steps += Math.abs(p[axis] - old);

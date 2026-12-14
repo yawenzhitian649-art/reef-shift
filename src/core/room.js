@@ -1,6 +1,8 @@
+import { maps, nearby } from "../maps/approved.js";
+import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-2.0";
+export const version = "orbit-3.0";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -27,6 +29,8 @@ const colorOK = (n) => Number.isInteger(n) && !!colors[n];
 export function validState(s) {
   return (
     s?.v === version &&
+    [0, 1, 2].includes(s.mapId) &&
+    validRules(s.rules) &&
     typeof s.playing === "boolean" &&
     [0.75, 1, 1.25, 1.5].includes(s.speed) &&
     Number.isInteger(s.limit) &&
@@ -44,13 +48,15 @@ export function validState(s) {
         [p.x, p.y, p.steps, p.face].every(Number.isFinite) &&
         p.x >= 0 &&
         p.y >= 0 &&
-        p.x <= 1800 &&
-        p.y <= 1200,
+        p.x <= (s.playing ? maps[s.mapId].w : 1800) &&
+        p.y <= (s.playing ? maps[s.mapId].h : 1200),
     )
   );
 }
 export class Room {
   constructor(limit, name) {
+    this.mapId = 0;
+    this.rules = defaults();
     this.limit = limit;
     this.speed = 1;
     this.playing = false;
@@ -58,7 +64,12 @@ export class Room {
     this.add(0, { v: version, name });
   }
   place(p) {
-    const [x, y] = world(this.playing).spawn;
+    if (this.playing) {
+      const [x, y] = maps[this.mapId].spots[p.slot];
+      Object.assign(p, { x, y, dir: [0, 0], steps: 0 });
+      return;
+    }
+    const [x, y] = world(false).spawn;
     Object.assign(p, {
       x: x + (((p.slot + 7) % 5) - 2) * 88,
       y: y + (Math.floor(((p.slot + 7) % 15) / 5) - 1) * 88,
@@ -99,7 +110,20 @@ export class Room {
       p.dir = [m.x, m.y];
       p.at = now;
     }
-    if (this.playing) return;
+    if (this.playing) {
+      if (m.t === "use" && !p.ride) {
+        const a = nearby(maps[this.mapId], p);
+        if (
+          a.dest &&
+          !(
+            a.label === "移動床" &&
+            [...this.members.values()].some((q) => q.ride?.label === "移動床")
+          )
+        )
+          p.ride = { ...a, x: p.x, y: p.y, at: now };
+      }
+      return;
+    }
     if (
       m.t === "color" &&
       colorOK(m.color) &&
@@ -107,26 +131,47 @@ export class Room {
     )
       p.color = m.color;
     if (id !== 0) return;
+    if (m.t === "plan" && [0, 1, 2].includes(m.mapId)) this.mapId = m.mapId;
+    if (m.t === "rules" && validRules(m.rules)) this.rules = m.rules;
     if (m.t === "speed" && [0.75, 1, 1.25, 1.5].includes(m.speed))
       this.speed = m.speed;
-    if (m.t === "start" && this.members.size >= 4) {
+    if (m.t === "start" && (this.solo || this.members.size >= 4)) {
       this.playing = true;
+      deal(this.members.values(), this.rules);
       this.members.forEach((q) => this.place(q));
     }
   }
   tick(now, dt) {
     this.members.forEach((p) => {
-      if (now - p.at < 400) move(p, world(this.playing), p.dir, dt, this.speed);
+      if (p.ride) {
+        let a = p.ride,
+          t = Math.min(1, (now - a.at) / a.duration);
+        p.x = a.x + (a.dest[0] - a.x) * t;
+        p.y = a.y + (a.dest[1] - a.y) * t;
+        if (t >= 1) p.ride = null;
+        return;
+      }
+      if (now - p.at < 400)
+        move(
+          p,
+          this.playing ? maps[this.mapId] : world(false),
+          p.dir,
+          dt,
+          this.speed,
+        );
     });
   }
   snapshot() {
     return {
       v: version,
+      mapId: this.mapId,
+      rules: this.rules,
       playing: this.playing,
       limit: this.limit,
       speed: this.speed,
       list: [...this.members.values()].map(
-        ({ id, name, color, x, y, face, steps }) => ({
+        ({ id, name, color, x, y, face, steps, ride }) => ({
+          lift: ride?.label === "移動床",
           id,
           name,
           color,
