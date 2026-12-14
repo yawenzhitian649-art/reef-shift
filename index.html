@@ -1,0 +1,15 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>REEF SHIFT</title>
+<link rel="stylesheet" href="css/main.css">
+<canvas></canvas>
+<main>
+<small>◆　深海観測基地　 /　07</small>
+<h1>REEF<br><em>SHIFT</em></h1>
+<section><button id="create">ルームを作成　＋</button><button id="join">コードで参加　→</button></section>
+<form hidden><strong></strong><input id="nick" aria-label="名前" maxlength="10" required placeholder="名前" value="ミナト">
+<input id="code" aria-label="コード" placeholder="英数字6文字" required pattern="[A-Za-z0-9]{6}" maxlength="6">
+<select aria-label="定員"></select><button>ロビーへ　→</button><button type="button" id="back">戻る</button></form>
+<p>ローカル体験版　·　通信なし</p>
+</main>
+<aside hidden><header><article>起動チェック <progress max="2" value="0"></progress><div id="tasks"></div></article><b></b><button id="exit">退出</button></header>
+<div id="stick"><i></i></div><button id="pulse">◎<br>ソナー</button></aside>
+<script type="module" src="src/core/main.js"></script></html>
