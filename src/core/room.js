@@ -1,8 +1,10 @@
+import { lookup } from "../roles/registry.js";
+import { Match } from "./match.js";
 import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-3.0";
+export const version = "orbit-4.0";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -27,6 +29,32 @@ export const validName = (n) =>
   !/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(n);
 const colorOK = (n) => Number.isInteger(n) && !!colors[n];
 export function validState(s) {
+  if (s?.job !== undefined && !lookup(s.job)) return false;
+  if (
+    s?.playing &&
+    (!["field", "meeting", "end"].includes(s.phase) ||
+      !Array.isArray(s.bodies) ||
+      s.bodies.length > 15 ||
+      s.bodies.some(
+        (b) => !b || !colorOK(b.color) || ![b.x, b.y].every(Number.isFinite),
+      ) ||
+      !Array.isArray(s.tasks) ||
+      !Array.isArray(s.progress) ||
+      s.progress.length !== 2 ||
+      (s.phase === "meeting" &&
+        (!Array.isArray(s.meeting?.chat) ||
+          !Array.isArray(s.meeting?.voted) ||
+          s.meeting.chat.some(
+            (q) =>
+              !Array.isArray(q) || q.length !== 3 || typeof q[2] !== "string",
+          ))) ||
+      (s.phase === "end" &&
+        (!Array.isArray(s.result?.cast) ||
+          !Array.isArray(s.result?.winners) ||
+          s.result.cast.some((q) => !Array.isArray(q) || !lookup(q[1]))))) &&
+    s?.job !== undefined
+  )
+    return false;
   return (
     s?.v === version &&
     [0, 1, 2].includes(s.mapId) &&
@@ -97,7 +125,7 @@ export class Room {
     this.place(p);
     this.members.set(id, p);
   }
-  command(id, m, now) {
+  command(id, m, now = performance.now()) {
     const p = this.members.get(id);
     if (!p || !m) return;
     if (
@@ -111,6 +139,17 @@ export class Room {
       p.at = now;
     }
     if (this.playing) {
+      if (this.match && m.t !== "move") {
+        if (
+          this.match.phase !== "field" ||
+          p.vent >= 0 ||
+          m.t !== "use" ||
+          !nearby(maps[this.mapId], p).dest
+        ) {
+          this.match.action(p, m, now);
+          return;
+        }
+      }
       if (m.t === "use" && !p.ride) {
         const a = nearby(maps[this.mapId], p);
         if (
@@ -139,10 +178,25 @@ export class Room {
       this.playing = true;
       deal(this.members.values(), this.rules);
       this.members.forEach((q) => this.place(q));
+      if (!this.solo) this.match = new Match(this, now);
     }
   }
+  remove(id) {
+    if (!this.members.delete(id)) return false;
+    this.match?.leave(id);
+    return true;
+  }
+  view(id) {
+    const s = this.snapshot();
+    return this.match
+      ? this.match.view(id, s)
+      : { ...s, job: this.solo ? "echo" : "crew" };
+  }
   tick(now, dt) {
+    this.match?.tick(now);
+    if (this.match && this.match.phase !== "field") return;
     this.members.forEach((p) => {
+      if (this.match && p.vent >= 0) return;
       if (p.ride) {
         let a = p.ride,
           t = Math.min(1, (now - a.at) / a.duration);

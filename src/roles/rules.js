@@ -21,6 +21,9 @@ export const validRules = (a) =>
           (i === 2 || Number.isInteger(x)),
       ),
   );
+export const teamLimits = new Map([
+  ["impostor", (n) => Math.max(1, Math.floor(n / 5))],
+]);
 export function deal(players, rules) {
   const bag = [...players],
     n = bag.length;
@@ -28,8 +31,10 @@ export function deal(players, rules) {
     let j = Math.floor(Math.random() * (i + 1));
     [bag[i], bag[j]] = [bag[j], bag[i]];
   }
+  const pool = bag.slice();
   for (const p of bag) p.job = "crew";
-  const roles = listRoles();
+  const roles = listRoles(),
+    used = new Map();
   for (let i of roles
     .map((_, i) => i)
     .sort(
@@ -45,10 +50,17 @@ export function deal(players, rules) {
       j <
         Math.min(
           max,
-          r.team === "impostor" ? Math.max(1, Math.floor(n / 5)) : n,
+          (teamLimits.get(r.team)?.(n) ?? n) - (used.get(r.team) || 0),
         ) && bag.length;
       j++
     )
-      if (Math.random() * 100 < rate) bag.pop().job = r.id;
+      if (Math.random() * 100 < rate) {
+        bag.pop().job = r.id;
+        used.set(r.team, (used.get(r.team) || 0) + 1);
+      }
+  }
+  if (n >= 4 && !used.get("impostor")) {
+    const p = [...bag][0] || pool[0];
+    p.job = "impostor";
   }
 }

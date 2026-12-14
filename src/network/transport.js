@@ -9,7 +9,8 @@ const errors = {
   "socket-closed": "PeerJS Cloudとの通信が終了しました",
   "browser-incompatible": "このブラウザはWebRTCに対応していません",
   "peer-unavailable": "ルームが見つかりません。コードを確認してください",
-  network: "仲介サーバーに接続できません",
+  network:
+    "PeerJS Cloudに接続できません（仲介通信）。ルーム作成・参加にはWebSocket接続が必要です",
   "unavailable-id": "コードが使用中です。再作成してください",
   webrtc: "WebRTC接続に失敗しました",
   "server-error": "仲介サーバーでエラーが発生しました",
@@ -29,12 +30,21 @@ export function transport(host, code, events) {
     )
       c.send(data);
   }
+  function stage(link) {
+    if (!link) return "仲介サーバー応答待ち";
+    return (
+      link.stage +
+      (link.unreachable?.size && !link.c.open
+        ? " ／ " + [...link.unreachable].join("・") + " 到達エラー 701"
+        : "")
+    );
+  }
   function drop(id) {
     const link = links.get(id);
     if (!link) return;
     links.delete(id);
     link.c.close();
-    if (!closed) events.lost(id, link.stage);
+    if (!closed) events.lost(id, stage(link));
   }
   function bind(c) {
     if (!c || closed || links.size >= 24 || (!host && links.size)) {
@@ -46,6 +56,11 @@ export function transport(host, code, events) {
     links.set(id, link);
     const pc = c.peerConnection;
     link.stage = "接続応答待ち";
+    link.unreachable = new Set();
+    pc?.addEventListener("icecandidateerror", (e) => {
+      if (e.errorCode === 701)
+        link.unreachable.add(e.url?.startsWith("turn") ? "TURN" : "STUN");
+    });
     pc?.addEventListener("signalingstatechange", () => {
       if (pc.remoteDescription) link.stage = "通信経路を確認中";
     });
@@ -127,5 +142,5 @@ export function transport(host, code, events) {
     close();
     throw e;
   }
-  return { send, drop, close };
+  return { send, drop, close, diagnostic: () => stage(links.get(0)) };
 }

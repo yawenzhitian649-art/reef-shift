@@ -39,14 +39,13 @@ export function session({ mode, code, name, limit, mapId }, ui) {
     else net.send(0, m);
   }
   function publish() {
-    const state = room.snapshot();
     for (const id of room.members.keys())
       if (id)
         net.send(id, {
           t: "state",
-          state: { ...state, job: room.members.get(id).job || "crew" },
+          state: room.view(id),
         });
-    ui.state({ ...state, job: room.members.get(0).job || "crew" }, me);
+    ui.state(room.view(0), me);
   }
   function ready(key) {
     clearTimeout(deadline);
@@ -63,11 +62,7 @@ export function session({ mode, code, name, limit, mapId }, ui) {
         room.tick(now, (now - last) / 1000);
         last = now;
         if (++tick % 2 === 0) publish();
-        else
-          ui.state(
-            { ...room.snapshot(), job: room.members.get(0).job || "crew" },
-            me,
-          );
+        else ui.state(room.view(0), me);
       }
     }, 50);
   }
@@ -114,6 +109,7 @@ export function session({ mode, code, name, limit, mapId }, ui) {
       if (
         m.t !== "state" ||
         !validState(m.state) ||
+        typeof m.state.job !== "string" ||
         !m.state.list.some((p) => p.id === me)
       )
         return fail("ホストのデータが不正です");
@@ -132,15 +128,13 @@ export function session({ mode, code, name, limit, mapId }, ui) {
       );
     clearTimeout(pending.get(id));
     pending.delete(id);
-    if (room.members.delete(id)) publish();
+    if (room.remove(id)) publish();
   }
   if (solo) ready("練習");
   else {
     deadline = setTimeout(
       () =>
-        fail(
-          "接続がタイムアウトしました。回線やWebRTCの利用制限を確認してください",
-        ),
+        fail("接続タイムアウト（" + (net?.diagnostic() || "接続準備中") + "）"),
       28000,
     );
     try {

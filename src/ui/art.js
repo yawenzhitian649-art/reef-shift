@@ -1,3 +1,4 @@
+import { installArt } from "../maps/artwork.js";
 import { maps } from "../maps/approved.js";
 const sheets = [
   "01_small_medium_reference",
@@ -155,7 +156,10 @@ function prepare(m) {
   m.layer = b.canvas;
 }
 export const loaded = Promise.all(sheets.map((i) => i.decode())).then(() => {
-  maps.forEach(prepare);
+  maps.forEach((m) => {
+    prepare(m);
+    installArt(m).catch((e) => console.error("仮背景を継続", e));
+  });
   for (const [id, x, y, w, h, clip] of [
     ["settings", 838, 5, 58, 58, "circle(48%)"],
     ["map", 838, 70, 58, 58, "circle(48%)"],
@@ -250,6 +254,13 @@ export function scene(c, m, actors, p, w, h, map, t) {
   for (const [x, y] of m.vents)
     if (canSee(x, y))
       c.drawImage(sheets[2], 605, 177, 61, 39, x - 34, y - 20, 68, 40);
+  for (const body of p.bodies || []) {
+    c.save();
+    c.translate(body.x, body.y);
+    c.rotate(-Math.PI / 2);
+    actor(c, { x: 0, y: 40, face: 1, color: body.color }, body.tint);
+    c.restore();
+  }
   if (p.wave && t - p.wave.time < 1) {
     c.beginPath();
     c.arc(p.wave.x, p.wave.y, (t - p.wave.time) * p.wave.range, 0, 7);
@@ -258,9 +269,12 @@ export function scene(c, m, actors, p, w, h, map, t) {
     c.stroke();
   }
   for (let q of [...actors.values()].sort((a, b) => a.y - b.y))
-    if (q === p || canSee(q.x, q.y)) {
+    if (q === p || (!q.target.hidden && canSee(q.x, q.y))) {
+      c.save();
+      if (q.ghost) c.globalAlpha = 0.55;
       actor(c, q, q.tint);
       text(c, q.name, q.x, q.y - 101, 26);
+      c.restore();
     }
   let g = c.createRadialGradient(p.x, p.y, 260, p.x, p.y, 880);
   g.addColorStop(0, "#05071500");

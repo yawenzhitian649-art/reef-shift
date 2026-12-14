@@ -9,5 +9,9 @@ html=html.replace('<link rel="stylesheet" href="css/main.css?v=021" />','<style>
 html=html.replace('<script src="vendor/peerjs.min.js"></script>\n  <script type="module" src="src/core/main.js?v=021"></script>','<script>'+peer+'\n</script><script>'+bundle+'</script>')
 import base64,json
 images={str(p):'data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode() for p in Path('docs/design/reference').glob('*.png')}
-html=html.replace('<canvas>', '<script>window.art='+json.dumps(images)+'</script><canvas>')
-Path('../Orbit-3.html').write_text(html,encoding='utf8')
+import mimetypes
+for p in Path('assets/maps').rglob('*'):
+ if p.suffix.lower() in {'.png','.webp','.jpg','.jpeg'}:
+  images[p.as_posix()]='data:'+mimetypes.guess_type(p.name)[0]+';base64,'+base64.b64encode(p.read_bytes()).decode()
+html=html.replace('<canvas>' , '<script>window.art='+json.dumps(images)+'</script><canvas>')
+Path('../Orbit-4.html').write_text(html,encoding='utf8')

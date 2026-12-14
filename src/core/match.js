@@ -1,0 +1,269 @@
+import { maps, nearby } from "../maps/approved.js";
+import { lookup, listRoles } from "../roles/registry.js";
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const team = (p) => lookup(p.job).team;
+export class Match {
+  constructor(room, now) {
+    this.room = room;
+    this.map = maps[room.mapId];
+    this.phase = "field";
+    this.bodies = [];
+    this.now = now;
+    this.turn = 0;
+    for (const p of this.all()) {
+      Object.assign(p, {
+        out: false,
+        vent: -1,
+        tasks: new Set(),
+        calls: 1,
+        ride: null,
+        next: now + 5000,
+      });
+    }
+  }
+  all() {
+    return [...this.room.members.values()];
+  }
+  alive() {
+    return this.all().filter((p) => !p.out);
+  }
+  progress() {
+    let crew = this.all().filter((p) => team(p) === "crew");
+    return [crew.reduce((sum, p) => sum + p.tasks.size, 0), crew.length * 3];
+  }
+  check() {
+    if (this.phase === "end") return;
+    const live = this.alive(),
+      bad = live.filter((p) => team(p) === "impostor").length,
+      [n, total] = this.progress();
+    const winner =
+      !bad || (total && n >= total)
+        ? "crew"
+        : bad * 2 >= live.length
+          ? "impostor"
+          : null;
+    const context = {
+      winner,
+      live,
+      progress: [n, total],
+      turn: this.turn,
+      players: this.all(),
+    };
+    const winners = this.all()
+      .filter((p) => lookup(p.job).wins(context, p))
+      .map((p) => p.id);
+    if (winner || winners.length) {
+      this.phase = "end";
+      this.result = {
+        winner,
+        winners,
+        reason: !bad
+          ? "インポスター不在"
+          : total && n >= total
+            ? "全タスク完了"
+            : winner
+              ? "生存人数の条件達成"
+              : "固有条件達成",
+        cast: this.all().map((p) => [p.id, p.job]),
+      };
+    }
+  }
+  see(p, q, max = 810) {
+    return distance(p, q) <= max && this.map.visible(p.x, p.y, q.x, q.y);
+  }
+  rule(p) {
+    return this.room.rules[listRoles().findIndex((r) => r.id === p.job)];
+  }
+  target(p) {
+    return this.alive()
+      .filter(
+        (q) =>
+          team(q) !== "impostor" &&
+          !q.ride &&
+          q.vent < 0 &&
+          this.see(p, q, this.rule(p)[3]),
+      )
+      .sort((a, b) => distance(p, a) - distance(p, b))[0];
+  }
+  enter(p, reason) {
+    this.phase = "meeting";
+    this.turn++;
+    this.until = this.now + 90000;
+    this.reason = p.name + "　" + reason;
+    this.votes = new Map();
+    this.chat = [];
+    for (const q of this.all()) {
+      q.dir = [0, 0];
+      q.ride = null;
+      q.vent = -1;
+    }
+  }
+  tally() {
+    if (this.phase !== "meeting") return;
+    const ids = this.alive().map((p) => p.id);
+    for (const [id, v] of this.votes)
+      if (!ids.includes(id) || (v !== -1 && !ids.includes(v)))
+        this.votes.delete(id);
+    if (this.now < this.until && this.votes.size < ids.length) return;
+    const scores = [-1, ...ids]
+      .map((id) => [
+        id,
+        [...this.votes.values()].filter((v) => v === id).length,
+      ])
+      .sort((a, b) => b[1] - a[1]);
+    const [id, n] = scores[0],
+      tie = n === scores[1]?.[1];
+    let msg = tie ? "同数のため追放なし" : "スキップ";
+    if (!tie && id !== -1) {
+      let q = this.room.members.get(id);
+      q.out = true;
+      msg = q.name + " を追放";
+    }
+    this.summary = { msg, scores };
+    this.phase = "field";
+    this.bodies = [];
+    for (let p of this.all()) {
+      this.room.place(p);
+      p.next = this.now + 5000;
+    }
+    this.check();
+  }
+  leave(id) {
+    this.bodies = this.bodies.filter((b) => b.id !== id);
+    this.check();
+    this.tally();
+  }
+  tick(now) {
+    this.now = now;
+    if (this.phase === "meeting") this.tally();
+  }
+  action(p, m, now) {
+    this.now = now;
+    if (this.phase === "end") {
+      if (p.id === 0 && m.t === "return") {
+        this.room.playing = false;
+        this.room.match = null;
+        for (const q of this.all()) {
+          q.job = "crew";
+          q.ride = null;
+          q.vent = -1;
+          q.out = false;
+          this.room.place(q);
+        }
+      }
+      return;
+    }
+    if (this.phase === "meeting") {
+      if (p.out || m.turn !== this.turn || now >= this.until) return;
+      if (
+        m.t === "chat" &&
+        typeof m.text === "string" &&
+        m.text.trim() &&
+        m.text.length <= 80 &&
+        now >= (p.chatAt || 0)
+      ) {
+        this.chat.push([
+          p.name,
+          p.id,
+          m.text.trim().replace(/[\u0000-\u001f\u202a-\u202e]/g, " "),
+        ]);
+        this.chat = this.chat.slice(-18);
+        p.chatAt = now + 500;
+      }
+      if (
+        m.t === "vote" &&
+        !this.votes.has(p.id) &&
+        (m.id === -1 || this.alive().some((q) => q.id === m.id))
+      ) {
+        this.votes.set(p.id, m.id);
+        this.tally();
+      }
+      return;
+    }
+    if (p.ride) return;
+    const bad = team(p) === "impostor",
+      a = nearby(this.map, p);
+    if (p.vent >= 0) {
+      if (m.t === "vent" && [1, -1].includes(m.dir)) {
+        const v = this.map.vents;
+        p.vent = (p.vent + m.dir + v.length) % v.length;
+        [p.x, p.y] = v[p.vent];
+      } else if (m.t === "use") p.vent = -1;
+      return;
+    }
+    if (
+      !p.out &&
+      m.t === "report" &&
+      this.bodies.some((b) => this.see(p, b, 205))
+    )
+      this.enter(p, "通報");
+    else if (!p.out && bad && m.t === "ability" && now >= p.next) {
+      let q = this.target(p);
+      if (!q) return;
+      q.out = true;
+      this.bodies.push({ x: q.x, y: q.y, id: q.id, color: q.color });
+      p.next = now + this.rule(p)[2] * 1000;
+      this.check();
+    } else if (m.t === "use" && !a.dest) {
+      if (a.label === "緊急会議" && !p.out && p.calls) {
+        p.calls--;
+        this.enter(p, "緊急会議");
+      } else if (a.label === "ベント" && bad && !p.out) {
+        p.vent = this.map.vents.findIndex(([x, y]) =>
+          this.see(p, { x, y }, 115),
+        );
+        if (p.vent >= 0) [p.x, p.y] = this.map.vents[p.vent];
+      } else if (team(p) === "crew") {
+        const room = this.map.roomAt(p.x, p.y);
+        if (room !== "通路" && p.tasks.size < 3) {
+          p.tasks.add(room);
+          this.check();
+        }
+      }
+    }
+  }
+  view(id, state) {
+    let p = this.room.members.get(id),
+      field = this.phase === "field";
+    const bodies = field ? this.bodies.filter((b) => this.see(p, b)) : [];
+    for (let q of state.list) {
+      let u = this.room.members.get(q.id);
+      if (!field) q.out = u.out;
+      if (q.id !== id && (!field || u.vent >= 0 || u.out || !this.see(p, u))) {
+        Object.assign(q, {
+          hidden: true,
+          x: 0,
+          y: 0,
+          steps: 0,
+          face: 1,
+          lift: false,
+        });
+      }
+    }
+    return {
+      ...state,
+      job: p.job,
+      phase: this.phase,
+      turn: this.turn,
+      out: p.out,
+      vent: p.vent,
+      progress: this.progress(),
+      tasks: [...p.tasks],
+      calls: p.calls,
+      wait: Math.max(0, Math.ceil((p.next - this.now) / 1000)),
+      bodies,
+      report: bodies.some((b) => distance(p, b) <= 205),
+      summary: this.summary,
+      meeting:
+        this.phase === "meeting"
+          ? {
+              reason: this.reason,
+              chat: this.chat,
+              voted: [...this.votes.keys()],
+              seconds: Math.ceil((this.until - this.now) / 1000),
+            }
+          : null,
+      result: this.result,
+    };
+  }
+}

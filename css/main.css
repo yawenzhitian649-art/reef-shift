@@ -496,3 +496,97 @@ aside #pulse {
 #book strong {
   grid-column: 1/3;
 }
+#assembly {
+  width: min(92vw, 990px);
+  max-width: 95vw;
+  max-height: 92vh;
+  color: white;
+  border: 3px solid #adbece;
+  background: #19253b;
+  border-radius: 18px;
+  padding: 2.3vmin;
+  overflow: auto;
+}
+#assembly header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(14px, 2.6vmin, 24px);
+  padding: 0 0 1.8vmin;
+}
+#assembly h2 {
+  margin: 0;
+  font-size: 1.16em;
+}
+#assembly .split {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 2vmin;
+}
+#assembly button,
+#assembly input {
+  margin: 0;
+  padding: 1.2vmin;
+  font-size: clamp(14px, 2.5vmin, 22px);
+  min-width: 0;
+}
+#ballots,
+#history {
+  overflow: auto;
+  touch-action: pan-y;
+}
+#ballots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9vmin;
+  max-height: 61vh;
+}
+#ballots button {
+  flex-shrink: 0;
+  text-align: left;
+  background: #334463;
+  color: #fff;
+}
+#talk {
+  min-width: 0;
+}
+#history {
+  height: 44vh;
+  background: #101928;
+  padding: 1.5vmin;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: clamp(14px, 2.5vmin, 21px);
+}
+#history div {
+  padding: 0.6em 0;
+  border-bottom: 1px solid #405372;
+}
+#message {
+  display: flex;
+  gap: 0.6em;
+  margin-top: 1em;
+}
+#message input {
+  flex: 1;
+  background: #fff;
+  color: #151e36;
+  user-select: text;
+}
+#outcome p {
+  color: white;
+  font-size: 1.1em;
+  margin: 0.6em;
+  min-height: 0;
+}
+#duct {
+  position: fixed;
+  bottom: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#duct button {
+  font-size: 2.7vmin;
+}
