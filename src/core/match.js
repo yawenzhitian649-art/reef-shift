@@ -1,3 +1,4 @@
+import { destination } from "../maps/vents.js";
 import { maps, nearby } from "../maps/approved.js";
 import { lookup, listRoles } from "../roles/registry.js";
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -5,6 +6,8 @@ const team = (p) => lookup(p.job).team;
 export class Match {
   constructor(room, now) {
     this.room = room;
+    this.opt = room.options;
+    this.nextMeeting = now + 1000 * this.opt.delay;
     this.map = maps[room.mapId];
     this.phase = "field";
     this.bodies = [];
@@ -15,7 +18,9 @@ export class Match {
         out: false,
         vent: -1,
         tasks: new Set(),
-        calls: 1,
+        calls: this.opt.calls,
+        uses: 0,
+        effectUntil: 0,
         ride: null,
         next: now + 5000,
       });
@@ -29,7 +34,10 @@ export class Match {
   }
   progress() {
     let crew = this.all().filter((p) => team(p) === "crew");
-    return [crew.reduce((sum, p) => sum + p.tasks.size, 0), crew.length * 3];
+    return [
+      crew.reduce((sum, p) => sum + p.tasks.size, 0),
+      crew.length * this.opt.tasks,
+    ];
   }
   check() {
     if (this.phase === "end") return;
@@ -68,8 +76,16 @@ export class Match {
       };
     }
   }
-  see(p, q, max = 810) {
-    return distance(p, q) <= max && this.map.visible(p.x, p.y, q.x, q.y);
+  sight(p) {
+    return (
+      810 * (team(p) === "impostor" ? this.opt.badSight : this.opt.crewSight)
+    );
+  }
+  see(p, q, max = this.sight(p)) {
+    return (
+      distance(p, q) <= Math.min(max, this.sight(p)) &&
+      this.map.visible(p.x, p.y, q.x, q.y)
+    );
   }
   rule(p) {
     return this.room.rules[listRoles().findIndex((r) => r.id === p.job)];
@@ -88,7 +104,8 @@ export class Match {
   enter(p, reason) {
     this.phase = "meeting";
     this.turn++;
-    this.until = this.now + 90000;
+    this.voteAt = this.now + this.opt.discuss * 1000;
+    this.until = this.voteAt + this.opt.vote * 1000;
     this.reason = p.name + "　" + reason;
     this.votes = new Map();
     this.chat = [];
@@ -117,14 +134,23 @@ export class Match {
     if (!tie && id !== -1) {
       let q = this.room.members.get(id);
       q.out = true;
-      msg = q.name + " を追放";
+      msg =
+        q.name +
+        " を追放" +
+        (this.opt.reveal ? "（" + lookup(q.job).name + "）" : "");
     }
-    this.summary = { msg, scores };
+    this.summary = {
+      msg,
+      scores,
+      ...(this.opt.anonymous ? {} : { ballots: [...this.votes] }),
+    };
+    this.nextMeeting = this.now + this.opt.delay * 1000;
     this.phase = "field";
     this.bodies = [];
     for (let p of this.all()) {
       this.room.place(p);
       p.next = this.now + 5000;
+      p.effectUntil = 0;
     }
     this.check();
   }
@@ -172,6 +198,7 @@ export class Match {
       }
       if (
         m.t === "vote" &&
+        now >= this.voteAt &&
         !this.votes.has(p.id) &&
         (m.id === -1 || this.alive().some((q) => q.id === m.id))
       ) {
@@ -186,7 +213,7 @@ export class Match {
     if (p.vent >= 0) {
       if (m.t === "vent" && [1, -1].includes(m.dir)) {
         const v = this.map.vents;
-        p.vent = (p.vent + m.dir + v.length) % v.length;
+        p.vent = destination(this.map.id, p.vent, m.dir);
         [p.x, p.y] = v[p.vent];
       } else if (m.t === "use") p.vent = -1;
       return;
@@ -197,15 +224,29 @@ export class Match {
       this.bodies.some((b) => this.see(p, b, 205))
     )
       this.enter(p, "通報");
-    else if (!p.out && bad && m.t === "ability" && now >= p.next) {
-      let q = this.target(p);
-      if (!q) return;
-      q.out = true;
-      this.bodies.push({ x: q.x, y: q.y, id: q.id, color: q.color });
+    else if (
+      !p.out &&
+      m.t === "ability" &&
+      now >= p.next &&
+      (!this.rule(p)[4] || p.uses < this.rule(p)[4])
+    ) {
+      if (!bad) {
+        const role = lookup(p.job);
+        if (!role.ability || !role.canUse(p)) return;
+        role.use(p, now / 1000);
+        p.effectUntil = now + this.rule(p)[5] * 1000;
+      } else {
+        let q = this.target(p);
+        if (!q) return;
+        q.out = true;
+        this.bodies.push({ x: q.x, y: q.y, id: q.id, color: q.color });
+      }
+      p.uses++;
       p.next = now + this.rule(p)[2] * 1000;
       this.check();
     } else if (m.t === "use" && !a.dest) {
       if (a.label === "緊急会議" && !p.out && p.calls) {
+        if (now < this.nextMeeting) return;
         p.calls--;
         this.enter(p, "緊急会議");
       } else if (a.label === "ベント" && bad && !p.out) {
@@ -215,7 +256,7 @@ export class Match {
         if (p.vent >= 0) [p.x, p.y] = this.map.vents[p.vent];
       } else if (team(p) === "crew") {
         const room = this.map.roomAt(p.x, p.y);
-        if (room !== "通路" && p.tasks.size < 3) {
+        if (room !== "通路" && p.tasks.size < this.opt.tasks) {
           p.tasks.add(room);
           this.check();
         }
@@ -250,6 +291,11 @@ export class Match {
       progress: this.progress(),
       tasks: [...p.tasks],
       calls: p.calls,
+      vision: this.sight(p),
+      uses: p.uses,
+      effect: Math.max(0, p.effectUntil - this.now),
+      origin: p.wave ? [p.wave.x, p.wave.y] : null,
+      meetingWait: Math.max(0, Math.ceil((this.nextMeeting - this.now) / 1000)),
       wait: Math.max(0, Math.ceil((p.next - this.now) / 1000)),
       bodies,
       report: bodies.some((b) => distance(p, b) <= 205),
@@ -260,7 +306,12 @@ export class Match {
               reason: this.reason,
               chat: this.chat,
               voted: [...this.votes.keys()],
-              seconds: Math.ceil((this.until - this.now) / 1000),
+              discuss: this.now < this.voteAt,
+              seconds: Math.ceil(
+                ((this.now < this.voteAt ? this.voteAt : this.until) -
+                  this.now) /
+                  1000,
+              ),
             }
           : null,
       result: this.result,

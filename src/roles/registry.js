@@ -16,7 +16,12 @@ export function register(role) {
     )
   )
     throw Error("Invalid role");
-  roles.set(role.id, role);
+  roles.set(role.id, {
+    uses: 0,
+    duration: 0,
+    optional: !["crew", "impostor"].includes(role.id),
+    ...role,
+  });
 }
 register(echo);
 register(crew);

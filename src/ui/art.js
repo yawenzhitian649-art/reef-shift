@@ -250,7 +250,8 @@ export function scene(c, m, actors, p, w, h, map, t) {
     return;
   }
   const canSee = (x, y) =>
-    Math.hypot(x - p.x, y - p.y) < 810 && m.visible(p.x, p.y, x, y);
+    Math.hypot(x - p.x, y - p.y) < (p.vision || 810) &&
+    m.visible(p.x, p.y, x, y);
   for (const [x, y] of m.vents)
     if (canSee(x, y))
       c.drawImage(sheets[2], 605, 177, 61, 39, x - 34, y - 20, 68, 40);
@@ -261,9 +262,15 @@ export function scene(c, m, actors, p, w, h, map, t) {
     actor(c, { x: 0, y: 40, face: 1, color: body.color }, body.tint);
     c.restore();
   }
-  if (p.wave && t - p.wave.time < 1) {
+  if (p.wave && t - p.wave.time < (p.wave.duration || 1)) {
     c.beginPath();
-    c.arc(p.wave.x, p.wave.y, (t - p.wave.time) * p.wave.range, 0, 7);
+    c.arc(
+      p.wave.x,
+      p.wave.y,
+      ((t - p.wave.time) * p.wave.range) / (p.wave.duration || 1),
+      0,
+      7,
+    );
     c.strokeStyle = "cyan";
     c.lineWidth = 3;
     c.stroke();
@@ -276,7 +283,14 @@ export function scene(c, m, actors, p, w, h, map, t) {
       text(c, q.name, q.x, q.y - 101, 26);
       c.restore();
     }
-  let g = c.createRadialGradient(p.x, p.y, 260, p.x, p.y, 880);
+  let g = c.createRadialGradient(
+    p.x,
+    p.y,
+    (p.vision || 810) * 0.32,
+    p.x,
+    p.y,
+    (p.vision || 810) * 1.086,
+  );
   g.addColorStop(0, "#05071500");
   g.addColorStop(1, "#040614bf");
   c.fillStyle = g;

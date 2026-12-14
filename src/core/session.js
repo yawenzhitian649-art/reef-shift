@@ -135,7 +135,7 @@ export function session({ mode, code, name, limit, mapId }, ui) {
     deadline = setTimeout(
       () =>
         fail("接続タイムアウト（" + (net?.diagnostic() || "接続準備中") + "）"),
-      28000,
+      64000,
     );
     try {
       net = transport(host, host ? makeCode() : code, {

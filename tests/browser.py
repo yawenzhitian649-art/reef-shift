@@ -53,7 +53,7 @@ with sync_playwright() as pw:
  wait(g,'inspectRoom().list[0].y<460')
  h.keyboard.up('w')
  wait(h,'inspectRoom().list[1].steps>0')
- g.click('#settings');g.locator('#palette button').nth(3).click();g.click('#close')
+ g.click('#settings');g.click('[data-page="crewTab"]');g.locator('#palette button').nth(3).click();g.click('#close')
  wait(h,'inspectRoom().list[1].color===3')
  g.click('#settings');g.click('#exit');wait(h,'inspectRoom().list.length===1')
  print('2 browsers: touch, moves, color, exit passed',flush=True)

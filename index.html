@@ -7,13 +7,13 @@
   <link rel="stylesheet" href="css/main.css?v=021" />
   <canvas></canvas>
   <main>
-    <small>✦　軌道船の人狼　 /　02</small>
+    <small>✦　軌道船の人狼　 /　05</small>
     <h1>ORBIT<br /><em>SHIFT</em></h1>
     <section>
       <button id="create">ルームを作成　＋</button
       ><button id="join">コードで参加　→</button
       ><button id="solo">ひとりで練習</button>
-    </section>
+    <button id="diagnose">通信テスト</button></section>
     <form hidden>
       <strong></strong
       ><label
@@ -58,23 +58,13 @@
     <button id="start" hidden>開始</button
     ><button id="pulse">◎<br />ソナー</button>
     <button id="use" aria-label="使用"></button><button id="report" aria-label="通報" disabled></button><footer></footer><output></output>
-    <dialog>
-      <button id="close">閉じる</button>
-      <button id="exit">退出</button><h2>船内設定</h2><select id="choice" aria-label="ホストのマップ選択"></select><details><summary>役職図鑑・設定</summary><div id="book"></div></details>
-      <label
-        >移動速度
-        <select id="speed">
-          <option>0.75</option>
-          <option selected>1</option>
-          <option>1.25</option>
-          <option>1.5</option>
-        </select>
-        倍</label
-      >
-      <h3>宇宙服の色</h3>
-      <div id="palette"></div>
-      <h3>乗員</h3>
-      <div id="names"></div>
+    <dialog id="config">
+<div class="fixedTop"><div class="cfgHead"><h2>船内設定</h2><span id="scope"></span><button id="log">通信記録</button><button id="exit">退出</button><button id="close">閉じる</button></div>
+<div id="settingTabs"><button data-page="general">ゲーム</button><button data-page="book">役職・能力</button><button data-page="crewTab">乗員</button></div></div>
+<div id="general"><div class="line"><select id="choice" aria-label="ホストのマップ選択"></select><label>移動速度 × <select id="speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label></div><div id="options"></div><small>キル設定・人数は「役職・能力」で変更できます。</small></div>
+<div id="book" hidden><small>インポスター上限は参加人数の半数未満、最大3人。基本役職は常時採用。</small></div>
+<div id="crewTab" hidden><h3>宇宙服の色</h3><div id="palette"></div><h3>乗員</h3><div id="names"></div></div>
+<details id="lastVote" hidden><summary>前回の投票結果</summary><pre></pre></details>
     </dialog>
   </aside>
   <script src="vendor/peerjs.min.js"></script>

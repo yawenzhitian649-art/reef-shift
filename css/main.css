@@ -590,3 +590,191 @@ aside #pulse {
 #duct button {
   font-size: 2.7vmin;
 }
+#probe {
+  width: min(92vw, 800px);
+  text-align: left;
+  line-height: 1.65;
+  padding: 3vmin;
+}
+#pClose {
+  float: right;
+}
+#probe button,
+#probe input {
+  font-size: clamp(15px, 2.3vmin, 20px);
+  margin: 0.4em 0;
+  padding: 0.6em;
+}
+#probe input {
+  width: 9em;
+  background: white;
+  color: #192238;
+  user-select: text;
+}
+#pStatus {
+  font-size: 1.2em;
+  color: #8effcc;
+  margin-top: 1em;
+}
+#probe pre {
+  background: #081424;
+  white-space: pre-wrap;
+  overflow: auto;
+  height: 32vh;
+  padding: 1em;
+  font: 15px/1.6 monospace;
+  user-select: text;
+  touch-action: pan-y;
+}
+#config {
+  width: min(900px, 96vw);
+  height: min(720px, 92vh);
+  max-height: 92vh;
+  padding: 0 2.6vmin 2.6vmin;
+  border: 4px solid #0a141d;
+  background: #172431;
+  color: #f4f7fa;
+  box-shadow: inset 0 0 0 2px #92a7b6;
+  overscroll-behavior: contain;
+  text-align: left;
+}
+#config .fixedTop {
+  position: sticky;
+  top: 0;
+  background: #172431;
+  z-index: 1;
+  padding: 1.8vmin 0;
+}
+.cfgHead,
+#settingTabs,
+#config .line {
+  display: flex;
+  gap: 1vmin;
+  align-items: center;
+}
+#config h2 {
+  font-size: clamp(18px, 3.7vmin, 31px);
+  margin: 0;
+}
+#config #scope {
+  margin-right: auto;
+  color: #9ce7d6;
+  font-size: 2vmin;
+}
+#config button,
+#config input,
+#config select {
+  margin: 0;
+  padding: 0.65em 0.85em;
+  border: 2px solid #091520;
+  border-radius: 10px;
+  background: #41576b;
+  box-shadow: none;
+  color: white;
+  font-size: clamp(14px, 2.25vmin, 20px);
+  font-weight: bold;
+}
+#config #exit {
+  background: #903f39;
+}
+#settingTabs {
+  margin-top: 1.8vmin;
+}
+#settingTabs button {
+  flex: 1;
+  background: #293e51;
+}
+#settingTabs button[aria-pressed="true"] {
+  background: #94e4c3;
+  color: #13283a;
+}
+#config .line {
+  justify-content: space-between;
+  margin-bottom: 1.5vmin;
+}
+#config fieldset,
+#options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1vmin;
+  border: none;
+  padding: 0;
+  margin: 1vmin 0 2vmin;
+}
+#config legend {
+  padding: 1vmin 0;
+  color: #a9ead5;
+}
+#options label,
+#book label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 2px solid #111b24;
+  background: #2b3d4d;
+  border-radius: 10px;
+  min-height: 6.6vmin;
+  padding: 0.7vmin 1.4vmin;
+  font-size: clamp(14px, 2.2vmin, 20px);
+  gap: 5px;
+}
+#config input {
+  width: 5.35em;
+  min-height: 36px;
+  background: #142432;
+  text-align: center;
+  padding: 0.42em;
+  user-select: text;
+}
+#config input[type="checkbox"] {
+  width: 28px;
+  height: 28px;
+  accent-color: #88eac0;
+}
+#config small {
+  color: #c6d7e0;
+}
+#config :disabled {
+  opacity: 0.8;
+}
+#config #palette button {
+  height: 6vmin;
+  padding: 0;
+}
+#config #close {
+  background: #ccdfeb;
+  color: #192537;
+}
+#config pre {
+  white-space: pre-wrap;
+}
+#config summary {
+  padding: 1em 0;
+  cursor: pointer;
+}
+@media (max-width: 680px) {
+  #config #scope {
+    display: none;
+  }
+  #config h2 {
+    margin-right: auto;
+  }
+  #config button {
+    padding: 0.5em;
+  }
+  #options,
+  #config fieldset {
+    grid-template-columns: 1fr;
+  }
+}
+/* Keep native WebKit form styling from obscuring the selected value. */
+#config select{
+ -webkit-appearance:none;
+ appearance:none;
+ padding-right:2em;
+ background:#41576b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right .65em center;
+ color:#fff;
+ -webkit-text-fill-color:#fff;
+}
+#config input[type=number]{font-size:max(16px,2.2vmin)}
+#config{touch-action:pan-y;-webkit-overflow-scrolling:touch}

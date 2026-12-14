@@ -12,10 +12,10 @@ with sync_playwright() as pw:
  f.locator('#submit').tap()
  f.locator('#map').tap()
  assert f.locator('#map').inner_text()=='戻る'
- f.locator('#pulse').tap()
+ f.locator('#map').tap()
  f.locator('#settings').tap()
- f.locator('#speed').select_option('1.5')
- f.locator('#close').tap()
+ assert f.locator('#speed').is_disabled()
+ f.locator('#close').tap();f.locator('#settings').tap()
  f.locator('#exit').tap()
  assert f.locator('#create').is_visible()
  print('iframe passed')

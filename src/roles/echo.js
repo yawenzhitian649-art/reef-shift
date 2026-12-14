@@ -5,6 +5,7 @@ export default {
   description: "音波で周囲を照らす",
   button: "◎",
   ability: "ソナー",
+  duration: 1,
   cooldown: 1.5,
   settings: { range: 190 },
   canUse: (p) => p.active,

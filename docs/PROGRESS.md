@@ -1,3 +1,9 @@
+# 2026-12-14　0.5 開発版
+
+ローカルでChromium間、ChromiumとWebKit 26.5間のDataChannel往復を確認。Chromium 15参加者の満員判定・開始・移動同期、4参加者の対戦・再戦・切断を確認。WebKitとChromiumで設定変更、タッチ操作、練習を検証。制限付きiframeで起動、地図、設定、退出を確認。Google Sites本体は未検証。公開仲介でテスト用ルームを作成し2回の接続試行とも失敗。実ネットワークでの往復を次回検証する。正式版は未統合。
+
+---
+
 # 2026-12-14　開発指示 No.003
 
 開発ブランチ development/approved-maps。No.002-Rの座標、3マップ、承認素材を保持。assets/maps/README.md に差し替え手順あり。正式版は承認待ち。

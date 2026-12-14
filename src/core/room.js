@@ -1,10 +1,11 @@
+import { validOptions, defaultOptions } from "./options.js";
 import { lookup } from "../roles/registry.js";
 import { Match } from "./match.js";
 import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-4.0";
+export const version = "orbit-5.0";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -58,6 +59,7 @@ export function validState(s) {
   return (
     s?.v === version &&
     [0, 1, 2].includes(s.mapId) &&
+    validOptions(s.options) &&
     validRules(s.rules) &&
     typeof s.playing === "boolean" &&
     [0.75, 1, 1.25, 1.5].includes(s.speed) &&
@@ -83,6 +85,7 @@ export function validState(s) {
 }
 export class Room {
   constructor(limit, name) {
+    this.options = defaultOptions();
     this.mapId = 0;
     this.rules = defaults();
     this.limit = limit;
@@ -170,6 +173,8 @@ export class Room {
     )
       p.color = m.color;
     if (id !== 0) return;
+    if (m.t === "options" && validOptions(m.options))
+      this.options = { ...m.options };
     if (m.t === "plan" && [0, 1, 2].includes(m.mapId)) this.mapId = m.mapId;
     if (m.t === "rules" && validRules(m.rules)) this.rules = m.rules;
     if (m.t === "speed" && [0.75, 1, 1.25, 1.5].includes(m.speed))
@@ -219,6 +224,7 @@ export class Room {
     return {
       v: version,
       mapId: this.mapId,
+      options: this.options,
       rules: this.rules,
       playing: this.playing,
       limit: this.limit,

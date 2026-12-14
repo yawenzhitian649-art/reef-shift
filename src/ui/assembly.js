@@ -41,7 +41,8 @@ export function assembly(send, exit) {
       : a.reason;
     $("header span").textContent = end
       ? end.reason
-      : a.seconds +
+      : (a.discuss ? "議論 " : "投票 ") +
+        a.seconds +
         " 秒　" +
         (s.out ? "観戦中" : a.voted.includes(id) ? "投票済み" : "投票先を選択");
     $(".split").hidden = !!end;
@@ -67,6 +68,7 @@ export function assembly(send, exit) {
       s.turn,
       s.list.map((p) => p.id),
       a?.voted,
+      a?.discuss,
       end,
     ]);
     if (signature === key) return;
@@ -74,7 +76,21 @@ export function assembly(send, exit) {
     if (end) {
       const box = $("#outcome");
       box.replaceChildren();
-      if (s.summary) box.append(s.summary.msg);
+      if (s.summary) {
+        box.append(s.summary.msg);
+        if (s.summary.ballots) {
+          const info = document.createElement("details"),
+            title = document.createElement("summary");
+          title.textContent = "投票先";
+          info.append(title);
+          for (const [v, d] of s.summary.ballots) {
+            const line = document.createElement("div");
+            line.textContent = label(v) + " → " + label(d);
+            info.append(line);
+          }
+          box.append(info);
+        }
+      }
       for (const [i, job] of end.cast) {
         const row = document.createElement("p");
         row.textContent =
@@ -101,7 +117,7 @@ export function assembly(send, exit) {
           label(p.id) +
           (p.out ? "　観戦" : a.voted.includes(p.id) ? "　✓" : "");
         if (p.id >= 0) b.style.borderLeft = "9px solid " + colors[p.color];
-        b.disabled = !!p.out || s.out || a.voted.includes(id);
+        b.disabled = a.discuss || !!p.out || s.out || a.voted.includes(id);
         b.onclick = () => send({ t: "vote", turn, id: p.id });
         return b;
       }),

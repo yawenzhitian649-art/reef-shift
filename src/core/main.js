@@ -1,3 +1,5 @@
+import { settings } from "../ui/settings.js";
+import { installProbe } from "../ui/probe.js";
 import { assembly } from "../ui/assembly.js";
 import { listRoles } from "../roles/registry.js";
 import { maps, nearby } from "../maps/approved.js";
@@ -37,29 +39,7 @@ try {
   $("#nick").value =
     localStorage.getItem("orbit.preview.name") || "プレイヤー1";
 } catch {}
-const fields = listRoles().map((r, i) => {
-  let box = document.createElement("div");
-  let title = document.createElement("strong");
-  title.textContent = r.name + " ／ " + r.description;
-  box.append(title);
-  $("#book").append(box);
-  return ["出現率％", "人数", "再使用秒", "範囲"].map((label, j) => {
-    let a = document.createElement("input");
-    a.type = "number";
-    a.min = 0;
-    a.max = [100, 15, 90, 600][j];
-    a.step = j === 2 ? 0.5 : 1;
-    box.append(label, a);
-    a.onchange = () => {
-      if (a.checkValidity())
-        game.command({
-          t: "rules",
-          rules: fields.map((row) => row.map((b) => +b.value)),
-        });
-    };
-    return a;
-  });
-});
+const syncSettings = settings((m) => game.command(m));
 function menu(m) {
   plan.hidden = m === "join";
   mode = m;
@@ -91,6 +71,7 @@ for (let dir of [-1, 1]) {
 }
 $("#report").onclick = () => game.command({ t: "report" });
 function leave(error = "") {
+  document.querySelector("#probe")?.close();
   meetingUI.close();
   for (const p of actors.values()) lookup(p.role).onEvent(p, "leave");
   game?.close();
@@ -144,7 +125,7 @@ function pulse() {
 }
 button.onclick = () => {
   const p = actors.get(me);
-  if (p?.role === "impostor") {
+  if (state?.phase) {
     game.command({ t: "ability" });
     return;
   }
@@ -190,7 +171,26 @@ function receive(s, id) {
     if (map) toggleMap();
     dialog.close();
     previous = "";
-    if (s.phase === "field" && s.summary) notice(s.summary.msg);
+    if (s.phase === "field" && s.summary)
+      notice(s.summary.msg + (s.summary.ballots ? "　設定で投票先を確認" : ""));
+  }
+  if (
+    state?.summary?.msg !== s.summary?.msg ||
+    state?.turn !== s.turn ||
+    state?.phase !== s.phase
+  ) {
+    const last = $("#lastVote");
+    last.hidden = !s.summary;
+    const name = (id) =>
+      id === -1
+        ? "スキップ"
+        : (s.list.find((p) => p.id === id)?.name || "退出") + " #" + id;
+    if (s.summary)
+      last.querySelector("pre").textContent = [
+        s.summary.msg,
+        ...s.summary.scores.map(([id, n]) => name(id) + "　" + n + "票"),
+        ...(s.summary.ballots || []).map(([a, b]) => name(a) + " → " + name(b)),
+      ].join("\n");
   }
   meetingUI.update(s, id);
   duct.hidden = !(s.vent >= 0);
@@ -237,16 +237,11 @@ function receive(s, id) {
     s.speed +
     "/" +
     s.playing +
-    JSON.stringify([s.mapId, s.rules]);
+    JSON.stringify([s.mapId, s.rules, s.options]);
   if (state?.signature !== signature) {
     choice.value = s.mapId;
     choice.disabled = !host || s.playing;
-    fields.forEach((row, i) =>
-      row.forEach((a, j) => {
-        a.value = s.rules[i][j];
-        a.disabled = !host || s.playing || listRoles()[i].id === "crew";
-      }),
-    );
+    syncSettings(s, !host || s.playing);
     hud.classList.toggle("playing", s.playing);
     $("#room").textContent =
       key +
@@ -340,6 +335,17 @@ function frame(ms) {
         : [p.steps > 0, !!p.wave],
       wait = Math.max(0, Math.ceil(p.ready - t));
     p.role = state.playing && !solo && lookup(state.job) ? state.job : "echo";
+    p.vision = state.vision;
+    if (state.phase && state.effect > 0 && state.origin) {
+      const rule = state.rules[listRoles().findIndex((r) => r.id === p.role)];
+      p.wave = {
+        x: state.origin[0],
+        y: state.origin[1],
+        range: rule[3],
+        duration: rule[5],
+        time: t - rule[5] + state.effect / 1000,
+      };
+    } else if (state.phase) p.wave = null;
     p.ghost = state.out || state.vent >= 0;
     p.bodies = (state.bodies || []).map((b) => ({
       ...b,
@@ -347,7 +353,10 @@ function frame(ms) {
     }));
     button.hidden =
       !state.playing || !lookup(p.role).ability || state.out || state.vent >= 0;
-    button.disabled = p.role === "impostor" && state.wait > 0;
+    const budget =
+      state.rules[listRoles().findIndex((r) => r.id === p.role)][4];
+    const empty = budget > 0 && state.uses >= budget;
+    button.disabled = !!state.phase && (state.wait > 0 || empty);
     $("footer").textContent = state.playing
       ? maps[state.mapId].roomAt(p.x, p.y)
       : "出発デッキ";
@@ -382,22 +391,33 @@ function frame(ms) {
         state.vent >= 0
           ? "使用でベントから出る"
           : action === "緊急会議" && !state.out && state.calls
-            ? "使用で緊急会議"
+            ? state.meetingWait
+              ? "会議まで " + state.meetingWait + "秒"
+              : "使用で緊急会議"
             : action === "はしご" || action === "移動床"
               ? action
               : action === "ベント" && p.role === "impostor"
                 ? "使用でベントへ"
                 : p.role === "impostor"
                   ? "クルーに接近してキル"
-                  : state.tasks.length >= 3
+                  : state.tasks.length >= state.options.tasks
                     ? "点検完了"
                     : state.tasks.includes(room)
                       ? "この部屋は点検済み"
-                      : "異なる3室で使用して点検 " + state.tasks.length + "/3";
+                      : "点検 " +
+                        state.tasks.length +
+                        "/" +
+                        state.options.tasks +
+                        "　各室で使用";
       $("#tasks").innerText =
         (state.out ? "観戦中　" : "") + lookup(p.role).name + "　" + status;
-      if (p.role === "impostor")
-        button.innerText = state.wait ? state.wait + "秒" : "キル";
+      if (!button.hidden)
+        button.innerText = empty
+          ? "使用済み"
+          : state.wait
+            ? state.wait + "秒"
+            : lookup(p.role).ability +
+              (budget ? " 残" + (budget - state.uses) : "");
     }
     if (ms > noticeEnd && $("output").textContent) $("output").textContent = "";
   }
@@ -406,3 +426,4 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+installProbe();
