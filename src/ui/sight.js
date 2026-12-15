@@ -1,5 +1,4 @@
-import { onFloor } from "../maps/lounge.js";
-// Static walkable hull only. Furniture has separate host-side line of sight.
+import { doors } from "../maps/equipment.js";
 const cell = 4;
 function raster(m) {
   const stride = Math.ceil(m.w / cell),
@@ -8,10 +7,8 @@ function raster(m) {
     const l = Math.ceil(x / cell),
       r = Math.floor(a / cell);
     for (let j = Math.ceil(y / cell); j <= b / cell; j++) {
-      if (i === 0 && m.id === 0) {
-        for (let k = l; k <= r; k++)
-          if (onFloor(k * cell, j * cell)) data[j * stride + k] = 1;
-      } else data.fill(1, j * stride + l, j * stride + r + 1);
+      for (let k = l; k <= r; k++)
+        if (m.floor(k * cell, j * cell)) data[j * stride + k] = 1;
     }
   }
   return (x, y) =>
@@ -30,11 +27,21 @@ let last;
 export function shade(c, m, p) {
   if (p.ghost || p.lift) return;
   if (!grids.has(m)) grids.set(m, raster(m));
-  const open = grids.get(m),
+  const grid = grids.get(m),
+    gate = doors[m.id][p.closed],
+    open = gate
+      ? (x, y) =>
+          grid(x, y) &&
+          !(
+            Math.abs(x - gate[0]) < (gate[2] ? 8 : 120) &&
+            Math.abs(y - gate[1]) < (gate[2] ? 120 : 8)
+          )
+      : grid,
     radius = p.vision || 810;
   if (!open(p.x, p.y)) return;
   if (
     last?.m !== m ||
+    last.gate !== gate ||
     last.radius !== radius ||
     Math.hypot(last.x - p.x, last.y - p.y) > 1
   ) {
@@ -56,7 +63,7 @@ export function shade(c, m, p) {
       else path.moveTo(x, y);
     }
     path.closePath();
-    last = { m, x: p.x, y: p.y, path, radius };
+    last = { m, gate, x: p.x, y: p.y, path, radius };
   }
   c.fillStyle = "#090e1a";
   c.fill(last.path, "evenodd");

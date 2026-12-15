@@ -7,33 +7,53 @@ export const maps = plans.map((m, id) => {
   const rect = ([x, y, a, b]) => [...point(x, y), ...point(a, b)];
   const regions = m.rooms.map(rect),
     walls = m.blocks.map(rect);
-  for (let line of m.paths)
-    for (let i = 2; i < line.length; i += 2) {
-      const [x, y] = point(line[i - 2], line[i - 1]),
-        [a, b] = point(line[i], line[i + 1]);
-      let steps = Math.ceil(Math.hypot(a - x, b - y) / 50) || 1;
-      for (let j = 0; j <= steps; j++) {
-        let u = x + ((a - x) * j) / steps,
-          v = y + ((b - y) * j) / steps;
-        if (a === x || b === y) {
-          regions.push([
-            Math.min(x, a) - 120,
-            Math.min(y, b) - 120,
-            Math.max(x, a) + 120,
-            Math.max(y, b) + 120,
-          ]);
-          break;
-        }
-        regions.push([u - 120, v - 120, u + 120, v + 120]);
-      }
+  // Treat diagonal segments as capsules, not broad rectangles.
+  const segments = [];
+  for (const [index, line] of m.paths.entries()) {
+    const radius = m.widths[index] * k;
+    for (let j = 2; j < line.length; j += 2) {
+      const [x, y] = point(line[j - 2], line[j - 1]),
+        [a, b] = point(line[j], line[j + 1]);
+      const dx = a - x,
+        dy = b - y,
+        len = dx * dx + dy * dy || 1;
+      const bounds = [
+        Math.min(x, a) - radius,
+        Math.min(y, b) - radius,
+        Math.max(x, a) + radius,
+        Math.max(y, b) + radius,
+      ];
+      regions.push(bounds);
+      segments.push({ bounds, x, y, dx, dy, len, radius });
     }
+  }
   function inside(r, x, y, d = 0) {
     return x >= r[0] - d && x <= r[2] + d && y >= r[1] - d && y <= r[3] + d;
   }
+  function room(i, x, y, d = 0) {
+    if (id === 0 && i === 0) return onFloor(x, y, d);
+    const r = regions[i];
+    if (!inside(r, x, y, -d)) return false;
+    const bevel = Math.min(8 * k, (r[2] - r[0]) * 0.12, (r[3] - r[1]) * 0.12);
+    return (
+      Math.min(x - r[0], r[2] - x) + Math.min(y - r[1], r[3] - y) >=
+      bevel + 1.414 * d
+    );
+  }
+  function floor(x, y, d = 0) {
+    for (let i = 0; i < m.rooms.length; i++) if (room(i, x, y, d)) return true;
+    for (const s of segments) {
+      if (!inside(s.bounds, x, y, -d) || s.radius < d) continue;
+      const a = x - s.x,
+        b = y - s.y,
+        t = Math.max(0, Math.min(1, (a * s.dx + b * s.dy) / s.len));
+      if ((a - t * s.dx) ** 2 + (b - t * s.dy) ** 2 <= (s.radius - d) ** 2)
+        return true;
+    }
+    return false;
+  }
   const free = (x, y, d = 20) =>
-    regions.some((r, i) =>
-      id === 0 && i === 0 ? onFloor(x, y, d) : inside(r, x, y, -d),
-    ) &&
+    floor(x, y, d) &&
     (id !== 0 || !blocked(x, y, d)) &&
     !walls.some((r) => inside(r, x, y, d));
   function visible(x, y, a, b) {
@@ -65,14 +85,12 @@ export const maps = plans.map((m, id) => {
     closest(...point(x, y)),
     closest(...point(a, b)),
   ]);
-  const vents = m.vents.map((q) => closest(...point(...q)));
-  const roomAt = (x, y) =>
-    m.rooms[
-      regions.findIndex((r, i) =>
-        id === 0 && i === 0 ? onFloor(x, y) : inside(r, x, y),
-      )
-    ]?.[4] || "通路";
+  const vents = m.vents.map((q, i) =>
+    closest(...point(...(id === 0 && i === 1 ? [203, 153] : q))),
+  );
+  const roomAt = (x, y) => m.rooms.find((_, i) => room(i, x, y))?.[4] || "通路";
   return {
+    floor,
     ...m,
     markerPositions: m.vents,
     id,

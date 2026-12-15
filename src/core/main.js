@@ -1,3 +1,5 @@
+import { inReach, gateName } from "../maps/equipment.js";
+import { resetRecords, pending } from "../tasks/panel.js";
 import { menuPanel, busy, dismiss, sync } from "../tasks/panel.js";
 import { jobs, station, faults } from "../tasks/catalog.js";
 import { settings } from "../ui/settings.js";
@@ -88,6 +90,7 @@ function leave(error = "") {
   game?.close();
   game = null;
   dismiss();
+  resetRecords();
   state = null;
   actors.clear();
   input.reset();
@@ -114,7 +117,7 @@ function openPanel(lab) {
   const p = actors.get(me);
   return menuPanel(
     state,
-    maps[state.mapId].roomAt(p.x, p.y),
+    p.target,
     (m) => game.command(m),
     (msg, currentJob) => {
       if (solo && currentJob !== undefined && msg === "操作完了")
@@ -202,6 +205,7 @@ const palette = colors.map((color, i) => {
 });
 function receive(s, id) {
   me = id;
+  if (!s.playing) resetRecords();
   sync(s);
   ops.hidden = !(
     solo ||
@@ -384,6 +388,10 @@ function frame(ms) {
         ? state.job
         : "crew";
     p.vision = state.vision;
+    p.targets = solo
+      ? jobs.flatMap((_, i) => (p.visited.has(i) ? [] : [i]))
+      : (state.order || []).filter((i) => !state.tasks.includes(i));
+    p.closed = state.fault?.id === 4 ? state.fault.door : -1;
     if (state.phase && state.effect > 0 && state.origin) {
       const rule = state.rules[listRoles().findIndex((r) => r.id === p.role)];
       p.wave = {
@@ -454,7 +462,7 @@ function frame(ms) {
                   ? "クルーに接近してキル"
                   : state.tasks.length === state.order.length
                     ? "完了"
-                    : "対象の部屋で使用";
+                    : "設備に近づいて使用";
       const f = state.fault;
       const alert = f
         ? faults[f.id][0] +
@@ -462,15 +470,28 @@ function frame(ms) {
           f.left +
           "秒　" +
           (f.id === 4
-            ? station(faults[4][1], state.mapId) + "閉鎖・遠隔解錠"
+            ? gateName(f.door) + "・遠隔解錠"
             : station(faults[f.id][1], state.mapId)) +
-          "で使用\n"
+          "　復旧 " +
+          f.count +
+          "/" +
+          f.needed +
+          (f.helped ? " 参加済" : " 使用") +
+          "\n"
         : "";
       const todo = state.order
         .filter((i) => !state.tasks.includes(i))
         .map((i) => {
           const where = station(jobs[i][2], state.mapId);
-          return (where === room ? "▶ " : "・") + where + "　" + jobs[i][0];
+          return (
+            (inReach(maps[state.mapId], p, i) ? "▶ " : "") +
+            (i + 1) +
+            " " +
+            where +
+            "　" +
+            jobs[i][0] +
+            (pending(i) ? "・途中" : "")
+          );
         })
         .join("\n");
       $("#tasks").innerText =

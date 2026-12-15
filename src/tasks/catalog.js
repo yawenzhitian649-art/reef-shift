@@ -1,3 +1,4 @@
+import { inReach, doors } from "../maps/equipment.js";
 export const jobs = [
   ["配線の接続", "common", "電気室", 500],
   ["カード読み取り", "common", "ラウンジ 管理室 管理室", 300],
@@ -35,8 +36,15 @@ export function assign(match) {
   for (const p of match.all()) {
     p.order = [...common, ...pick("short", o.short), ...pick("long", o.long)];
     p.work = null;
+    p.spent = {};
   }
   match.readyAt = match.now;
+}
+export function pause(p, now) {
+  const w = p.work;
+  if (w && !w.repair)
+    p.spent[w.id] = (p.spent[w.id] || 0) + Math.max(0, now - w.now);
+  p.work = null;
 }
 export function clearFault(g) {
   if (!g.fault) return;
@@ -54,10 +62,17 @@ export function operate(g, p, m, bad) {
   const { now, map, opt } = g,
     room = map.roomAt(p.x, p.y),
     id = m.id;
+  if (m.t === "pause") {
+    pause(p, now);
+    return;
+  }
   if (m.t === "fault") {
+    if (id === 4 && (!Number.isInteger(m.door) || !doors[map.id][m.door]))
+      return;
     if (
       !bad ||
       p.out ||
+      g.helpers?.has(p.id) ||
       g.fault ||
       now < g.readyAt ||
       !available[map.id].includes(id) ||
@@ -67,8 +82,14 @@ export function operate(g, p, m, bad) {
     const seconds =
       opt["time" + id] +
       (faults[id][2] && g.alive().length <= 6 ? opt.grace : 0);
-    g.fault = { id, end: now + seconds * 1000, stamp: now };
-    if (id === 1) for (const q of g.all()) q.work = null;
+    g.helpers = new Set();
+    g.fault = {
+      id,
+      door: id === 4 ? m.door : null,
+      end: now + seconds * 1000,
+      stamp: now,
+    };
+    if (id === 1) for (const q of g.all()) pause(q, now);
     return;
   }
   if (bad || !Number.isInteger(id)) return;
@@ -78,6 +99,7 @@ export function operate(g, p, m, bad) {
   if (repair) {
     if (
       p.out ||
+      g.helpers?.has(p.id) ||
       g.fault?.id !== id ||
       m.stamp !== g.fault.stamp ||
       (id !== 4 && room !== station(def[1], map.id))
@@ -87,10 +109,13 @@ export function operate(g, p, m, bad) {
     g.fault?.id === 1 ||
     !p.order.includes(id) ||
     p.tasks.has(id) ||
-    room !== station(def[2], map.id)
+    !inReach(map, p, id)
   )
     return;
-  if (m.t === "begin") p.work = { id, repair, now, stamp: m.stamp };
+  if (m.t === "begin") {
+    pause(p, now);
+    p.work = { id, repair, now, stamp: m.stamp };
+  }
   const w = p.work;
   if (
     m.t !== "finish" ||
@@ -98,12 +123,14 @@ export function operate(g, p, m, bad) {
     w.id !== id ||
     w.repair !== repair ||
     w.stamp !== m.stamp ||
-    now - w.now < (repair ? 250 : def[3])
+    now - w.now + (repair ? 0 : p.spent[id] || 0) < (repair ? 250 : def[3])
   )
     return;
   p.work = null;
-  if (repair) clearFault(g);
-  else {
+  if (repair) {
+    g.helpers.add(p.id);
+    g.resolveRepair();
+  } else {
     p.tasks.add(id);
     g.check();
   }

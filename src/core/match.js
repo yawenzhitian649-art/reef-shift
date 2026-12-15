@@ -1,4 +1,11 @@
-import { assign, operate, expire, clearFault } from "../tasks/catalog.js";
+import { doors, crosses } from "../maps/equipment.js";
+import {
+  assign,
+  pause,
+  operate,
+  expire,
+  clearFault,
+} from "../tasks/catalog.js";
 import { destination } from "../maps/vents.js";
 import { maps, nearby } from "../maps/approved.js";
 import { lookup, listRoles } from "../roles/registry.js";
@@ -41,7 +48,21 @@ export class Match {
       crew.reduce((n, p) => n + p.order.length, 0),
     ];
   }
+  needed() {
+    return Math.min(
+      this.opt.helpers,
+      this.alive().filter((p) => team(p) === "crew").length,
+    );
+  }
+  resolveRepair() {
+    if (!this.fault) return;
+    for (const i of this.helpers)
+      if (!this.room.members.has(i) || this.room.members.get(i).out)
+        this.helpers.delete(i);
+    if (this.helpers.size >= this.needed()) clearFault(this);
+  }
   check() {
+    this.resolveRepair();
     if (this.phase === "end") return;
     const live = this.alive(),
       bad = live.filter((p) => team(p) === "impostor").length,
@@ -90,6 +111,11 @@ export class Match {
     );
   }
   see(p, q, max = this.sight(p)) {
+    if (
+      this.fault?.id === 4 &&
+      crosses(doors[this.map.id][this.fault.door], p, q)
+    )
+      return false;
     return (
       distance(p, q) <= Math.min(max, this.sight(p)) &&
       this.map.visible(p.x, p.y, q.x, q.y)
@@ -119,7 +145,7 @@ export class Match {
     this.votes = new Map();
     this.chat = [];
     for (const q of this.all()) {
-      q.work = null;
+      pause(q, this.now);
       q.dir = [0, 0];
       q.ride = null;
       q.vent = -1;
@@ -230,7 +256,7 @@ export class Match {
       } else if (m.t === "use") p.vent = -1;
       return;
     }
-    if (["begin", "finish", "fault"].includes(m.t))
+    if (["begin", "finish", "fault", "pause"].includes(m.t))
       return operate(this, p, m, bad);
     if (
       !p.out &&
@@ -253,6 +279,7 @@ export class Match {
         let q = this.target(p);
         if (!q) return;
         q.out = true;
+        pause(q, now);
         this.bodies.push({ x: q.x, y: q.y, id: q.id, color: q.color });
       }
       p.uses++;
@@ -301,7 +328,13 @@ export class Match {
       grace: this.alive().length <= 6 ? this.opt.grace : 0,
       order: team(p) === "crew" && this.fault?.id !== 1 ? p.order : [],
       fault: this.fault
-        ? { ...this.fault, left: Math.ceil((this.fault.end - this.now) / 1000) }
+        ? {
+            ...this.fault,
+            helped: this.helpers.has(id),
+            count: this.helpers.size,
+            needed: this.needed(),
+            left: Math.ceil((this.fault.end - this.now) / 1000),
+          }
         : null,
       cd: Math.max(0, Math.ceil((this.readyAt - this.now) / 1000)),
       calls: p.calls,

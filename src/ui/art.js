@@ -1,3 +1,4 @@
+import { marks } from "./equipment.js";
 import { shade } from "./sight.js";
 import { lounge, clearLounge } from "./lounge.js";
 import { installArt } from "../maps/artwork.js";
@@ -248,11 +249,14 @@ export function scene(c, m, actors, p, w, h, map, t) {
     c.strokeStyle = "white";
     c.lineWidth = 2 / z;
     c.beginPath();
+    marks(c, m, p, z, true);
+    c.beginPath();
     c.arc(p.x, p.y, 7 / z, 0, 7);
     c.fill();
     c.stroke();
     return;
   }
+  marks(c, m, p, z, false);
   const canSee = (x, y) =>
     Math.hypot(x - p.x, y - p.y) < (p.vision || 810) &&
     m.visible(p.x, p.y, x, y);
@@ -271,7 +275,7 @@ export function scene(c, m, actors, p, w, h, map, t) {
     c.arc(
       p.wave.x,
       p.wave.y,
-      (Math.max(0,t - p.wave.time) * p.wave.range) / (p.wave.duration || 1),
+      (Math.max(0, t - p.wave.time) * p.wave.range) / (p.wave.duration || 1),
       0,
       7,
     );

@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   c.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[dict(x=x,y=y,id=i+1) for i,(x,y) in enumerate(points)]))
   p.wait_for_timeout(40)
  def enter(role):
-  p.goto(Path('../Orbit-006.html').resolve().as_uri())
+  p.goto(Path('../Orbit-007R.html').resolve().as_uri())
   p.click('#solo');p.select_option('#practice',role);p.click('#submit');p.wait_for_timeout(450)
   assert not errors,errors
  def center(x,y):
@@ -23,17 +23,18 @@ with sync_playwright() as pw:
   p.set_viewport_size(dict(width=w,height=900))
   enter('crew')
   assert p.is_hidden('#stick') and p.is_hidden('#pulse')
-  if w==1600:p.screenshot(path='../Idle-006.png')
+  if w==1600:p.screenshot(path='../Idle-007.png')
   touch('Start',(85,105));assert p.is_hidden('#stick');touch('End')
   touch('Start',(4,896));center(4,896);touch('Cancel');assert p.is_hidden('#stick')
   touch('Start',(210,670));center(210,670)
   touch('Move',(370,670));center(317,670)
-  if w==1600:p.screenshot(path='../Move-006.png')
+  if w==1600:p.screenshot(path='../Move-007.png')
   touch('Start',(370,670),(150,360));center(317,670)
   touch('Cancel');assert p.is_hidden('#stick')
-  touch('Start',(195,570));touch('Move',(280,570))
+  enter('crew');touch('Start',(195,570))
   touch('Start',(280,570),(w-115,790))
-  assert p.is_visible('#console') and p.is_hidden('#stick');p.tap('#console .shut')
+  assert p.is_hidden('#stick');
+  assert p.is_visible('#console');p.tap('#console .shut')
   touch('End');assert p.is_hidden('#stick')
   p.wait_for_timeout(300)
   def floor():return p.screenshot(clip=dict(x=w//2-160,y=510,width=160,height=110))

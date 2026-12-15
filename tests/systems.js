@@ -1,3 +1,4 @@
+import { inReach, devices, doors, crosses } from "../src/maps/equipment.js";
 import assert from "node:assert/strict";
 import { Room, version, validState } from "../src/core/room.js";
 import { jobs, faults, station, available } from "../src/tasks/catalog.js";
@@ -37,6 +38,13 @@ for (let map = 0; map < 3; map++) {
     for (const p of crew)
       for (const id of p.order) {
         place(p, station(jobs[id][2], map));
+        if (!inReach(g.map, p, id)) {
+          r.command(p.id, { id, t: "begin" }, time);
+          assert(!p.work);
+        }
+        [p.x, p.y] = devices[map][id];
+        assert(inReach(g.map, p, id));
+        assert.equal(g.map.roomAt(p.x, p.y), station(jobs[id][2], map));
         const msg = { id, t: "finish" };
         r.command(p.id, msg, time);
         assert(!p.tasks.has(id));
@@ -58,7 +66,7 @@ for (let map = 0; map < 3; map++) {
         crew: [p],
         place,
       } = match(map, 4),
-      msg = { id, t: "fault" };
+      msg = { id, t: "fault", door: 1 };
     r.command(p.id, msg, 1);
     assert(!g.fault);
     r.options["enable" + id] = false;
@@ -91,3 +99,32 @@ for (let map = 0; map < 3; map++) {
   }
 }
 console.log("36 rounds, 15 map/fault combinations OK");
+// Same player cannot satisfy both seats. Loss of a helper removes their credit.
+for (const map of [0, 1, 2]) {
+  const { r, g, b, crew } = match(map, 6);
+  r.options.helpers = 5;
+  r.command(b.id, { t: "fault", id: 4, door: 0 }, 1);
+  const repair = (p, now) => {
+    const job = { id: 4, repair: true, stamp: 1 };
+    r.command(p.id, { ...job, t: "begin" }, now);
+    r.command(p.id, { ...job, t: "finish" }, now + 400);
+  };
+  repair(crew[0], 100);
+  repair(crew[0], 600);
+  assert.equal(r.view(b.id).fault.count, 1);
+  r.remove(crew[0].id);
+  assert.equal(r.view(b.id).fault.count, 0);
+  assert.equal(r.view(b.id).fault.needed, 4);
+  crew.slice(1).forEach((p, i) => repair(p, 1200 + i * 500));
+  assert(!g.fault);
+  const p = crew[1];
+  [p.x, p.y] = devices[map][5];
+  r.command(p.id, { t: "begin", id: 5 }, 3500);
+  r.command(p.id, { t: "pause" }, 5700);
+  r.command(p.id, { t: "begin", id: 5 }, 12800);
+  r.command(p.id, { t: "finish", id: 5 }, 13300);
+  assert(!p.tasks.has(5));
+  r.command(p.id, { t: "finish", id: 5 }, 15200);
+  assert(p.tasks.has(5));
+}
+console.log("Duplicate, departure, reduced quota, accumulated play time OK");

@@ -926,3 +926,351 @@ aside :is(#pulse, #report, #use) {
 #console .pins button {
   font-size: 24px;
 }
+#console:has(.chart) {
+  width: min(950px, 96vw);
+  max-height: 95vh;
+  padding: 14px;
+}
+#console:has(.chart) :is(p, h2) {
+  margin: 4px 0 10px;
+}
+#console .rack:has(.chart) {
+  padding: 8px;
+}
+#console .chart {
+  width: 100%;
+  position: relative;
+  max-width: var(--board);
+  background: radial-gradient(#102e45, #081426);
+}
+#console .chart canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: none;
+}
+#console .rack .chart button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  font-size: clamp(12px, 1.55vw, 17px);
+  padding: 4px 8px;
+  background: #942f41;
+  border: 2px solid #ff9783;
+  white-space: nowrap;
+}
+#console .rack .chart [data-door] {
+  background: #24586a;
+  border-color: #59ebcf;
+}
+#console .rack .chart .picked {
+  color: #15212e;
+  background: #ffda70;
+  border-color: white;
+  z-index: 1;
+}
+#console .chart + strong {
+  width: 50%;
+  text-align: center;
+}
+#console .artwork {
+  max-height: 18vh;
+  max-width: 100%;
+  display: block;
+  margin: auto;
+}
+/* Machined casing around the instrument. Touch targets share the illustration's coordinates. */
+#console[data-panel] {
+  width: min(740px, 95vw, 119vh);
+  max-height: 96vh;
+  border: 5px solid #171520;
+  border-radius: 25px;
+  background: linear-gradient(125deg, #dadee5, #949bad 60%, #818693);
+  box-shadow:
+    inset 0 5px #fbfcff,
+    inset 0 -8px #4e5466,
+    0 12px 0 #0d0e1a77;
+  padding: 18px 20px 26px;
+  color: #202332;
+}
+#console[data-panel] h2 {
+  margin: 3px 0 14px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  font-size: clamp(17px, 3vh, 24px);
+  border-left: 12px solid #f89b30;
+  padding-left: 12px;
+}
+#console[data-panel] p {
+  font-size: clamp(13px, 2.1vh, 17px);
+  background: #183035;
+  color: #a6ffdc;
+  text-shadow: 0 0 8px #4eeaa585;
+  padding: 8px 15px;
+  border: 3px solid #181926;
+  box-shadow: inset 0 4px #0e1d25;
+  margin: 9px 0;
+}
+#console[data-panel] button {
+  color: #211e2c;
+  font-weight: 900;
+  background: linear-gradient(#fff5ad, #ffb73b);
+  box-shadow:
+    0 5px #844b20,
+    0 8px #161626,
+    inset 0 3px #fff9;
+  border: 3px solid #1c1c2b;
+  border-radius: 10px;
+}
+#console[data-panel] button:active {
+  box-shadow: inset 0 3px #15162055;
+}
+#console[data-panel] .shut {
+  background: #bb463d;
+  color: white;
+  min-height: 36px;
+  padding: 4px 13px;
+  box-shadow:
+    0 3px #372133,
+    inset 0 3px #fff5;
+}
+#console[data-panel] .rack {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 100%;
+  aspect-ratio: 600/340;
+  gap: 0;
+  padding: 0;
+  isolation: isolate;
+  background: transparent;
+  min-height: 0;
+  container-type: inline-size;
+}
+.instrument {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+#console[data-panel] .rack button {
+  flex: none;
+  min-height: 44px;
+  padding: 5px 11px;
+  font-size: clamp(14px, 3.2cqw, 22px);
+  touch-action: none;
+}
+#console[data-panel] .rack button:disabled {
+  opacity: 0.78;
+}
+#console[data-panel] .rack progress {
+  position: absolute;
+  left: 10%;
+  top: 64%;
+  width: 80%;
+  height: 6%;
+  border: 3px solid #181627;
+  background: #171825;
+  border-radius: 5px;
+  overflow: hidden;
+}
+#console[data-panel] .rack progress::-webkit-progress-value {
+  background: repeating-linear-gradient(
+    90deg,
+    #66ffb9 0 14px,
+    #1e9f7d 14px 18px
+  );
+}
+#console[data-panel] .rack:has(input) strong {
+  position: absolute;
+  top: 65%;
+  left: 6%;
+  color: #b5ffdc;
+  font: bold 3.2cqw monospace;
+}
+#console[data-panel] .rack input {
+  position: absolute;
+  left: 6%;
+  top: 78%;
+  width: 56%;
+  height: 12%;
+  appearance: none;
+  background: linear-gradient(#a7abbd, #65667a);
+  border: 4px solid #171827;
+  border-radius: 8px;
+}
+#console[data-panel] .rack input::-webkit-slider-thumb {
+  appearance: none;
+  width: 8cqw;
+  height: 9cqw;
+  background: linear-gradient(
+    #ffe68c,
+    #e48c2b 45%,
+    #3b2c29 45% 55%,
+    #ffb342 55%
+  );
+  border: 3px solid #141526;
+  border-radius: 7px;
+}
+#console[data-panel] .rack:has(input) button {
+  position: absolute;
+  top: 72%;
+  left: 68%;
+  width: 26%;
+  font-size: clamp(13px, 2.6cqw, 18px);
+}
+#console[data-panel="task-0"] .pins {
+  display: grid;
+  grid-template-columns: 17% 17%;
+  grid-template-rows: repeat(4, 25%);
+  justify-content: space-between;
+  padding: 2.8% 7%;
+  align-items: center;
+}
+#console[data-panel="task-0"] .pins button {
+  width: 100%;
+  height: 85%;
+  font-size: 4.5cqw;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  text-shadow: 0 1px 3px #111;
+}
+#console[data-panel="task-0"] .pins button:disabled {
+  opacity: 0.9;
+}
+#console[data-panel="task-1"] .rail {
+  position: absolute;
+  left: 12%;
+  width: 76%;
+  top: 40%;
+  height: 31%;
+  background: none;
+  border: 0;
+}
+#console[data-panel="task-1"] .rail button {
+  width: 100px;
+  height: 100%;
+  min-height: 56px;
+  background: linear-gradient(
+    #fa9347 20%,
+    #f5ebce 20% 74%,
+    #29333d 74% 88%,
+    #ddd2b8 88%
+  );
+  box-shadow: 0 4px #131629;
+  cursor: grab;
+  padding: 0;
+}
+#console[data-panel="task-3"] .mesh {
+  display: grid;
+  grid-template-columns: repeat(4, 25%);
+  grid-template-rows: repeat(3, 33.33%);
+  padding: 7% 10%;
+  color: transparent;
+}
+#console[data-panel="task-3"] .mesh button {
+  height: 100%;
+  width: 100%;
+  color: transparent;
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+#console[data-panel="task-4"] .rack button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 11%;
+  aspect-ratio: 1;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+#console:is([data-panel="task-5"], [data-panel="task-7"]) .rack button {
+  position: absolute;
+  top: 77%;
+  width: 49%;
+  height: 15%;
+}
+#console[data-panel="task-6"] .rack button {
+  position: absolute;
+  left: 61%;
+  width: 31%;
+  height: 16%;
+  top: 71%;
+  background: linear-gradient(#ff9274, #d94027);
+  color: white;
+}
+#console[data-panel="task-6"] progress {
+  visibility: hidden;
+}
+#console[data-panel="task-7"] .rack:has(progress) progress {
+  top: 71%;
+  height: 4%;
+}
+#console[data-panel="task-7"] .rack:not(:has(progress)) {
+  padding: 0 11.6%;
+  justify-content: space-around;
+}
+#console[data-panel="task-7"] .rack:not(:has(progress)) button {
+  position: relative;
+  top: 29%;
+  width: 15%;
+  background: #242e3d;
+  box-shadow: 0 4px #121321;
+}
+#console[data-panel="repair-0"] .rack {
+  padding: 0 7.3%;
+}
+#console[data-panel="repair-0"] .rack button {
+  width: 25%;
+  height: 77%;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 30% 0 0;
+  font-size: 2.6cqw;
+}
+#console[data-panel="repair-2"] .rack {
+  padding: 0 10%;
+}
+#console[data-panel="repair-2"] .rack button {
+  position: relative;
+  top: 27%;
+  width: 18%;
+  height: 19%;
+}
+#console[data-panel="repair-3"] .rack {
+  padding: 0 5%;
+}
+#console[data-panel="repair-3"] .rack button {
+  width: 33%;
+  height: 49%;
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+#console[data-panel="repair-4"] .rack {
+  padding: 0 13%;
+}
+#console[data-panel="repair-4"] .rack button {
+  width: 33%;
+  height: 28%;
+  background: none;
+  box-shadow: none;
+  border: none;
+  position: relative;
+  top: -3%;
+}
+#console[data-panel] strong {
+  color: #17463c;
+}

@@ -1,3 +1,4 @@
+import { doors, crosses } from "../maps/equipment.js";
 import { validOptions, defaultOptions } from "./options.js";
 import { lookup } from "../roles/registry.js";
 import { Match } from "./match.js";
@@ -5,7 +6,7 @@ import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-006";
+export const version = "orbit-007r";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -220,9 +221,7 @@ export class Room {
           this.speed,
         );
       if (this.match?.fault?.id === 4 && !p.out) {
-        const map = maps[this.mapId],
-          closed = this.mapId === 2 ? "貨物庫" : "保管庫";
-        if ((map.roomAt(x, y) === closed) !== (map.roomAt(p.x, p.y) === closed))
+        if (crosses(doors[this.mapId][this.match.fault.door], { x, y }, p))
           Object.assign(p, { x, y });
       }
     });
