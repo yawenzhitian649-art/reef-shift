@@ -42,6 +42,31 @@ export function thresholds(c, m) {
   c.lineCap = "round";
   for (const [id, ...points] of insets[m.id]) {
     const width = m.widths[id - 1] * 2;
+    // Clip the deck insert against the same zero-radius floor as visibility.
+    c.save();
+    const mask = new Path2D(),
+      xs = points.filter((_, i) => !(i % 2)),
+      ys = points.filter((_, i) => i % 2);
+    const lo = Math.min(...xs) - width,
+      hi = Math.max(...xs) + width,
+      step = 0.5;
+    for (
+      let y = Math.min(...ys) - width;
+      y < Math.max(...ys) + width;
+      y += step
+    ) {
+      let begin = null;
+      for (let x = lo; x <= hi; x += step) {
+        const open =
+          x < hi && m.free(...m.point(x + step / 2, y + step / 2), 0);
+        if (open && begin === null) begin = x;
+        if (!open && begin !== null) {
+          mask.rect(begin, y, x - begin, step);
+          begin = null;
+        }
+      }
+    }
+    c.clip(mask);
     const shape = new Path2D();
     for (let j = 0; j < points.length; j += 2)
       shape.lineTo(points[j], points[j + 1]);
@@ -57,7 +82,7 @@ export function thresholds(c, m) {
     paint(width - 4, "#839cb2", [0.3, 6]);
     c.lineCap = "butt";
     paint(0.7, "#fff0a2", [2, 2]);
-    c.lineCap = "round";
+    c.restore();
   }
   c.restore();
 }

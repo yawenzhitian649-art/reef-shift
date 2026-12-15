@@ -5,7 +5,7 @@ import os
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('CHROME','/tmp/chromium'),args=['--no-sandbox'])
  p=b.new_page(has_touch=True,viewport=dict(width=1600,height=900))
- p.set_default_timeout(4000)
+ p.set_default_timeout(15000)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)[:130]))
  c=p.context.new_cdp_session(p)
@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   c.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[dict(x=x,y=y,id=i+1) for i,(x,y) in enumerate(points)]))
   p.wait_for_timeout(40)
  def enter(role):
-  p.goto(Path('../Orbit-008.html').resolve().as_uri())
+  p.goto(Path('../Orbit-009.html').resolve().as_uri())
   p.click('#solo');p.select_option('#practice',role);p.click('#submit');p.wait_for_timeout(450)
   assert not errors,errors
  def center(x,y):

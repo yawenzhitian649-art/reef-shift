@@ -1,3 +1,6 @@
+import { actor, loaded } from "../ui/art.js";
+import { audioState, audioSetup, sound } from "../ui/audio.js";
+audioSetup();
 import { inReach, gateName } from "../maps/equipment.js";
 import { resetRecords, pending } from "../tasks/panel.js";
 import { menuPanel, busy, dismiss, sync } from "../tasks/panel.js";
@@ -84,6 +87,7 @@ function action(el, fn) {
 }
 action($("#report"), () => game.command({ t: "report" }));
 function leave(error = "") {
+  audioState(null);
   document.querySelector("#probe")?.close();
   meetingUI.close();
   for (const p of actors.values()) lookup(p.role).onEvent(p, "leave");
@@ -122,6 +126,8 @@ function openPanel(lab) {
     (msg, currentJob) => {
       if (solo && currentJob !== undefined && msg === "操作完了")
         p.visited.add(currentJob);
+      if (msg === "操作完了")
+        sound(currentJob === undefined ? "repair" : "done");
       notice(msg);
     },
     lab,
@@ -202,6 +208,16 @@ function toggleMap() {
   previous = "";
 }
 $("#map").onclick = toggleMap;
+$("#suit").onclick = () => {
+  $("#settings").click();
+  $('[data-page="crewTab"]').click();
+};
+$("#bayExit").onclick = () => leave();
+$("#flight").onclick = () => {
+  $("#settings").click();
+  $('[data-page="general"]').click();
+};
+
 $("#settings").onclick = () => {
   input.reset();
   dialog.showModal();
@@ -218,6 +234,7 @@ const palette = colors.map((color, i) => {
   return b;
 });
 function receive(s, id) {
+  audioState(s, id);
   me = id;
   if (!s.playing) resetRecords();
   sync(s);
@@ -314,6 +331,9 @@ function receive(s, id) {
       s.limit +
       "\n" +
       (solo ? "操作練習" : s.playing ? "船内探索" : "出発デッキ");
+    $("#flight").textContent =
+      (host ? "航行設定　" : "航行先　") +
+      choice.selectedOptions[0].textContent;
     start.hidden = !host || solo || s.playing;
     start.disabled = s.list.length < 4;
     start.textContent = start.disabled
@@ -321,6 +341,17 @@ function receive(s, id) {
       : "ゲーム開始";
     speed.value = String(s.speed);
     speed.disabled = !host || s.playing;
+    const mine = s.list.find((q) => q.id === me);
+    if (mine)
+      loaded.then(() => {
+        const ctx = $("#suitPreview").getContext("2d");
+        ctx.clearRect(0, 0, 200, 210);
+        ctx.save();
+        ctx.scale(1.8, 1.8);
+        actor(ctx, { ...mine, x: 56, y: 103, face: 1 }, colors[mine.color]);
+        ctx.restore();
+        $("#suitName").textContent = mine.name;
+      });
     palette.forEach((b, i) => {
       const owner = s.list.find((p) => p.color === i);
       b.disabled = s.playing || !!owner;

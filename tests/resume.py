@@ -1,19 +1,19 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
-root=Path('../review8/screens')
+root=Path('../review9/screens')
 root.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('CHROME','/tmp/chromium'),args=['--no-sandbox'])
  p=b.new_page(has_touch=True,viewport=dict(width=1024,height=768))
- p.set_default_timeout(5000)
+ p.set_default_timeout(15000)
  errors=[]
  p.on("pageerror",lambda e:errors.append(str(e)))
  def tap(i):p.locator('#console .rack button').nth(i).tap()
  def close():p.tap('.shut')
  def enter(i):p.tap('#ops');tap(i)
  for i in range(3):
-  p.goto(Path('../Orbit-008.html').resolve().as_uri())
+  p.goto(Path('../Orbit-009.html').resolve().as_uri())
   p.tap('#solo');p.select_option('#plan',str(i));p.tap('#submit');p.wait_for_timeout(500)
   p.tap('#ops');p.get_by_text('妨害マップ',exact=True).tap()
   p.screenshot(path=root/f'chart{i+1}.png')

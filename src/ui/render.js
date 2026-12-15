@@ -104,54 +104,84 @@ function title(w, h, t) {
   }
 }
 function deck(m) {
-  box(-22, -22, m.w + 44, m.h + 44, 28, "#687899", 9);
-  for (const [x, y, w, h, name] of m.rooms) {
-    box(x, y, w, h, 8, "#242e50");
-    for (let i = 0; i < w; i += 90)
-      for (let j = 0; j < h; j += 80) {
-        const a = Math.min(90, w - i),
-          b = Math.min(80, h - j);
-        box(x + i + 1, y + j + 1, a - 2, b - 2, 6, "#414d6b");
-        box(x + i + 6, y + j + 5, a - 12, 2, 1, "#5d6985");
-        oval(x + i + 9, y + j + 11, 2, 2, "#242c47");
-      }
-    for (const side of [-1, 1])
-      box(x + w / 2 + side * 136 - 3, y + 32, 6, h - 64, 3, "#87a1c344");
-    label(name, x + w / 2, y + 51, 23, "#c3dcfa");
-    for (let j = -1; j <= 1; j++)
-      box(x + w / 2 + j * 90 - 37, y + 7, 74, 7, 3, "#85efff");
-  }
-  if (m.rooms.length === 1) {
-    c.save();
-    c.translate(...m.spawn);
-    for (const r of [160, 174, 208]) {
-      c.strokeStyle = r === 174 ? "#9dabc3" : "#202d49";
-      c.lineWidth = r === 174 ? 4 : 9;
-      c.setLineDash(r === 208 ? [18, 16] : []);
-      c.beginPath();
-      c.arc(0, 0, r, 0, Math.PI * 2);
-      c.stroke();
+  const rail = "#162037",
+    steel = "#738299",
+    ice = "#9bfff2",
+    gold = "#ffc764";
+  box(-22, -22, 1484, 1004, 42, steel, 10);
+  box(-6, -6, 1452, 972, 26, rail, 6);
+  for (let j = 0; j < 12; j++)
+    for (let i = 0; i < 16; i++) {
+      const x = i * 90,
+        y = j * 80;
+      box(x + 1, y + 1, 88, 78, 5, (i + j) % 3 ? "#506079" : "#53647d");
+      box(x + 5, y + 3, 80, 2, 1, "#77869d");
+      for (let k of [9, 81]) oval(x + k, y + 9, 2, 2, "#303c55");
     }
-    c.setLineDash([]);
-    label("D E C K    /    0 2", 0, 130, 18, "#b2c7e0");
-    for (const side of [-1, 1]) {
-      box(side * 294 - 15, -102, 30, 204, 12, "#172440", 4);
-      for (let y = -88; y < 100; y += 36)
-        box(side * 294 - 7, y, 14, 22, 4, "#6de9ed");
+  // Inlaid guidance strips and numbered boarding circle
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2; i++)
+      box(720 + side * (254 + i * 7), 120, 3, 720, 1, i ? gold : rail);
+    for (let y of [352, 592]) {
+      box(720 + side * 480 - 207, y, 414, 13, 6, rail);
+      for (let j = -5; j <= 5; j++)
+        box(720 + side * 480 + j * 36 - 12, y + 3, 24, 6, 3, ice);
     }
-    c.restore();
+    for (let i = 0; i < 4; i++) {
+      c.save();
+      c.translate(720 + side * (275 + i * 40), 480);
+      c.scale(side, 1);
+      c.fillStyle = "#9eafc1";
+      c.fill(new Path2D("M0 -24L14 0L0 24H10L24 0L10 -24Z"));
+      c.restore();
+    }
   }
+  for (let r of [210, 201, 184, 151]) {
+    c.beginPath();
+    c.arc(720, 480, r, 0, 7);
+    c.lineWidth = r === 184 ? 15 : 5;
+    c.strokeStyle = r === 201 ? gold : r === 151 ? "#8594ab" : rail;
+    c.setLineDash(r === 184 ? [20, 12] : []);
+    c.stroke();
+  }
+  c.setLineDash([]);
+  label("O R B I T    /    0 9", 720, 362, 17, "#dcebf4");
+  label("搭 乗 デ ッ キ", 720, 604, 18, "#edf6ff");
   for (const [x, y, w, h] of m.walls) {
-    box(x, y, w, h, 7, "#222943", 3);
-    box(x + 3, y + 2, w - 6, h - 7, 5, "#7484a6");
-    if (w < 45 || h < 45) continue;
-    box(x + 9, y + 8, w - 18, h - 25, 6, "#2c3755", 3);
-    for (let i = 15; i < w - 22; i += 23)
-      box(x + i, y + 13, 12, h - 37, 4, "#536385");
-    box(x + w / 2 - 27, y + h / 2 - 14, 54, 24, 6, ink);
-    box(x + w / 2 - 20, y + h / 2 - 8, 40, 10, 4, "#63efdc");
-    for (let i = 14; i < w - 15; i += 22)
-      box(x + i, y + h - 12, 12, 5, 1, "#ffce5f");
+    box(x - 3, y + 9, w + 6, h, 15, "#151d3266");
+    box(x, y, w, h, 13, "#334259", 6);
+    box(x + 3, y + 2, w - 6, h - 17, 11, steel, 3);
+    if (h === 110) {
+      // Paired folded seats and side restraints
+      for (let a = 0; a < 3; a++) {
+        const u = x + 9 + a * 69;
+        box(u, y + 6, 64, 80, 12, rail, 3);
+        box(u + 6, y + 10, 52, 42, 10, "#36868e", 3);
+        box(u + 9, y + 12, 46, 11, 5, "#83d3cf");
+        box(u + 5, y + 53, 54, 25, 8, "#60b0b4", 3);
+        for (let b of [11, 43]) {
+          box(u + b, y + 26, 10, 39, 4, "#23394c");
+          box(u + b, y + 53, 10, 8, 2, gold);
+        }
+      }
+    } else if (w === 220) {
+      box(x + 9, y + 8, w - 18, 52, 8, rail, 4);
+      for (let i = 0; i < 9; i++)
+        box(
+          x + 18 + i * 21,
+          y + 40 - ((i * 13) % 25),
+          10,
+          10 + ((i * 13) % 25),
+          3,
+          i === 6 ? gold : ice,
+        );
+    } else {
+      box(x + 11, y + 10, w - 22, 67, 6, "#d78b3d", 4);
+      for (let i of [23, 85]) box(x + i, y + 6, 16, 79, 4, "#394860", 3);
+      label("09", x + 61, y + 53, 23);
+    }
+    for (let i = 15; i < w - 10; i += 23)
+      box(x + i, y + h - 11, 13, 5, 2, gold);
   }
 }
 let cached, layer;
@@ -167,7 +197,7 @@ export function draw(t, actors, me, playing, map, mapId) {
     canvas.height = h * d;
   }
   c.setTransform(d, 0, 0, d, 0, 0);
-  if (!actors.size || map) space(w, h, t);
+  if (!playing || map) space(w, h, t);
   else {
     c.fillStyle = "#090f28";
     c.fillRect(0, 0, w, h);
@@ -178,10 +208,13 @@ export function draw(t, actors, me, playing, map, mapId) {
   const m = world(playing);
   const z = map
     ? Math.min((w * 0.86) / m.w, (h * 0.64) / m.h)
-    : Math.max(0.52, Math.min(w / 920, h / 560));
+    : Math.max(0.46, Math.min(w / 1260, h / 850));
   c.translate(w / 2, h * 0.53);
   c.scale(z, z);
-  c.translate(map ? -m.w / 2 : -self.x, map ? -m.h / 2 : -self.y);
+  c.translate(
+    -720 + (map ? 0 : (720 - self.x) * 0.71),
+    -480 + (map ? 0 : (480 - self.y) * 0.71),
+  );
   if (m !== cached) {
     layer = document.createElement("canvas");
     layer.width = m.w + 80;

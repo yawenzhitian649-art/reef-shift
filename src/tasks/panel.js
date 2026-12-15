@@ -1,3 +1,4 @@
+import { sound } from "../ui/audio.js";
 import { install } from "./instruments.js";
 import { faultMap } from "../ui/equipment.js";
 import { inReach } from "../maps/equipment.js";
@@ -337,6 +338,7 @@ export function menuPanel(s, player, send, notice, lab = false) {
     ? jobs.map((_, i) => i)
     : s.order.filter((i) => !s.tasks.includes(i));
   function start(id, repair = false) {
+    sound(repair && demo ? "fault" : "task");
     memo = repair ? {} : (records[id] ??= {});
     const stamp = repair ? s.fault?.stamp : undefined,
       cmd = { id, repair, stamp };

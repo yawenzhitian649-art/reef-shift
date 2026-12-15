@@ -272,6 +272,7 @@ export function assembly(send, exit) {
       );
       const count = el("div", "countGrid");
       for (const [id, n] of a.scores) {
+        if (a.ballots && n === 0 && a.ballots.length) continue;
         const row = el("div", "countRow");
         if (id === a.expelled) row.classList.add("topVote");
         const tickets = el("div", "tickets");
@@ -279,6 +280,7 @@ export function assembly(send, exit) {
           const voters = a.ballots
             .filter((x) => x[1] === id)
             .map(([i]) => label(i));
+          if (voters.length > 3) row.classList.add("wideVote");
           tickets.textContent = voters.join("、");
           tickets.title = tickets.textContent;
         } else tickets.textContent = "●".repeat(n);
@@ -333,6 +335,13 @@ export function assembly(send, exit) {
       leave.onclick = exit;
       controls.append(leave);
       body.append(controls);
+      if (s.summary?.ballots) {
+        const log = el("details", "voteLog");
+        log.append(el("summary", "", "公開投票の明細"));
+        for (const [i, j] of s.summary.ballots)
+          log.append(el("div", "", label(i) + " #" + i + " → " + label(j)));
+        body.append(log);
+      }
     }
     show.append(body);
   }

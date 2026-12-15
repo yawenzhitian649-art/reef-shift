@@ -59,11 +59,12 @@ with sync_playwright() as pw:
  assert js("!test.view(0).summary.ballots")
  clip('tally',24000,3150);clip('eject',27150,2500)
  clip('win',29650,2000);clip('loss',32000,2000,13)
- js("startRound();test.options.anonymous=false;callMeeting()")
+ js("startRound();test.options.anonymous=false;for(const q of test.match.roster)q.name='宇宙船テスト乗員'+q.id;callMeeting()")
  clip('emergency',6000,1700)
- js("for(const a of test.match.alive())test.command(a.id,{t:'vote',turn:1,id:(a.id+1)%15},19000)")
+ js("for(const a of test.match.alive())test.command(a.id,{t:'vote',turn:1,id:13},19000)")
  assert js("test.view(0).summary.ballots.length===15")
  clip('public',19000,3150,kind='tally')
+ assert js("document.querySelector('.wideVote .tickets').textContent.split('、').length===15 && [...document.querySelectorAll('.tickets')].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)")
  proc.stdin.close();assert proc.wait()==0
  assert not errors,errors
  print('PASS',n)
