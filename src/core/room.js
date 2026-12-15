@@ -6,7 +6,7 @@ import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-010";
+export const version = "orbit-011";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -57,7 +57,7 @@ export function validState(s) {
               !Array.isArray(row) ||
               !Number.isInteger(row[1]) ||
               row[1] < 0 ||
-              row[1] > 15,
+              row[1] > 225,
           ))) ||
       !Array.isArray(s.bodies) ||
       s.bodies.length > 15 ||
@@ -155,7 +155,7 @@ export class Room {
   }
   command(id, m, now = performance.now()) {
     const p = this.members.get(id);
-    if (!p || !m || this.match?.stage(now)) return;
+    if (!p || p.offline || !m || this.match?.stage(now)) return;
     if (
       m.t === "move" &&
       Number.isSafeInteger(m.seq) &&
@@ -211,7 +211,7 @@ export class Room {
           ![...this.members.values()].some((p) => p.offline)))
     ) {
       this.playing = true;
-      deal(this.members.values(), this.rules);
+      deal(this.members.values(), this.rules, this.options);
       this.members.forEach((q) => this.place(q));
       if (!this.solo) this.match = new Match(this, now);
     }

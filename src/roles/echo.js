@@ -1,5 +1,6 @@
 export default {
   id: "echo",
+  initial: 0,
   name: "音響士",
   team: "crew",
   origin: "オリジナル",

@@ -125,6 +125,8 @@ export function assembly(send, exit) {
     $("#privacy").textContent = s.options.anonymous
       ? "匿名投票"
       : "結果で投票先を公開";
+    if (s.power?.notes.length)
+      $("#privacy").textContent = s.power.notes.join(" ");
     $("#counter").textContent =
       "投票済み　" +
       a.voted.length +
@@ -253,7 +255,11 @@ export function assembly(send, exit) {
       const job = lookup(s.job);
       show.classList.toggle("hostile", job.team === "impostor");
       body.append(portrait(mine));
-      title("所属  /  " + teamLabel(job.team), job.name, job.description);
+      title(
+        "所属  /  " + teamLabel(job.team),
+        job.icon + " " + job.name,
+        job.description,
+      );
     } else if (kind === "report" || kind === "emergency") {
       const emergency = kind === "emergency";
       const beacon = el("div", "beacon");
@@ -310,7 +316,9 @@ export function assembly(send, exit) {
       for (const [i] of champion) lineup.append(portrait(who(i)));
       body.append(lineup);
       title(
-        teamLabel(result.winner) + " 陣営",
+        result.winner === "third"
+          ? "第三陣営"
+          : teamLabel(result.winner) + " 陣営",
         won ? "勝利" : "敗北",
         result.reason,
       );

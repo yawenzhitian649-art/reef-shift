@@ -85,7 +85,32 @@ with sync_playwright() as pw:
  for p in guests:wait(p,f'inspectRoom().list.length==={size}')
  extra=join(b2,key,99);wait(extra,'document.querySelector("p").textContent.includes("満員")')
  extra.close()
- h.screenshot(path=f"../review10/screens/lobby-{size}.png")
+ h.screenshot(path=f"../review11/screens/lobby-{size}.png")
+ if os.getenv("SPECIAL"):
+  h.tap('#flight');h.tap('[data-page=book]')
+  assert h.locator('#book [id^="entry-"]').count()==41
+  for entry in ['group-impostor','group-third','entry-scientist']:
+   h.select_option('#roleJump',entry)
+   h.wait_for_timeout(450)
+   h.screenshot(path='../review11/screens/'+entry+'.png')
+  h.tap('#rule-scientist-6')
+  for j,num in [(0,100),(1,3)]:
+   loc=h.locator('#rule-scientist-'+str(j));loc.fill(str(num));loc.blur()
+   wait(h,f'inspectRoom().rules[7][{j}]==={num}')
+  h.screenshot(path='../review11/screens/scientist-settings.png')
+  h.tap('#close');h.tap('#start')
+  for p in [h]+guests:
+   wait(p,'inspectRoom().phase==="field" && !inspectRoom().stage')
+   assert p.evaluate('inspectRoom().list.every(v=>!("job" in v)&&!("power" in v))')
+  assert sum(p.evaluate('inspectRoom().job==="scientist"') for p in [h]+guests)==3
+  p=next(x for x in guests if x.evaluate('inspectRoom().job==="scientist"'))
+  p.tap('#power');p.tap('#powerOK')
+  wait(p,'inspectRoom().power.uses===1 && inspectRoom().power.ready>0')
+  recover(p,'scientist')
+  assert p.evaluate('inspectRoom().power.uses===1 && inspectRoom().power.ready>0')
+  assert not errors,errors
+  print('PASS 41 entries, user-configured scientist, peer ability, cooldown recovery, private fields')
+  raise SystemExit
  h.click('#settings');h.select_option('#choice','2');wait(h,'inspectRoom().mapId===2');h.wait_for_timeout(300);h.fill('#helpers','2');h.locator('#helpers').blur();wait(h,'inspectRoom().options.helpers===2');h.click('#close');wait(guests[0],'inspectRoom().mapId===2');h.click('#start')
  for p in guests:wait(p,'inspectRoom().playing && inspectRoom().mapId===2')
  assert sorted(p.evaluate('inspectRoom().job') for p in [h]+guests)==['crew']*(size-1)+['impostor']
@@ -93,20 +118,20 @@ with sync_playwright() as pw:
   players=[h]+guests
   for p in players:wait(p,'inspectRoom().phase==="field" && !inspectRoom().stage')
   bad=next(p for p in players if p.evaluate('inspectRoom().job==="impostor"'))
-  bad.tap("#ops");bad.tap('[data-door="2"]');bad.screenshot(path="../review10/screens/09.png");bad.get_by_text('発動',exact=True).tap()
+  bad.tap("#ops");bad.tap('[data-door="2"]');bad.screenshot(path="../review11/screens/09.png");bad.get_by_text('発動',exact=True).tap()
   for player in players:wait(player,"inspectRoom().fault?.door===2 && inspectRoom().fault.needed===2")
-  crew=next(p for p in players if p!=bad);crew.tap("#use");crew.screenshot(path="../review10/screens/14.png")
+  crew=next(p for p in players if p!=bad);crew.tap("#use");crew.screenshot(path="../review11/screens/14.png")
   for x in ["左","中央","右"]:crew.get_by_text(x,exact=True).tap()
   for player in players:wait(player,"inspectRoom().fault?.count===1")
   second=next(p for p in players if p!=bad and p!=crew)
-  second.tap('#map');second.wait_for_timeout(170);second.screenshot(path="../review10/screens/15.png");second.tap("#map")
+  second.tap('#map');second.wait_for_timeout(170);second.screenshot(path="../review11/screens/15.png");second.tap("#map")
   second.tap("#use")
   for x in ["左","中央","右"]:second.get_by_text(x,exact=True).tap()
   for player in players:wait(player,"!inspectRoom().fault && inspectRoom().cd>0")
   print("door repair synced",flush=True)
   target=bad.evaluate('inspectRoom().list.find(q=>q.name===document.querySelector("#nick").value).id')
   wait(bad,'inspectRoom().wait===0')
-  bad.screenshot(path='../review10/screens/RTC-Field.png')
+  bad.screenshot(path='../review11/screens/RTC-Field.png')
   bad.click('#pulse')
   wait(bad,'inspectRoom().report')
   bad.click('#report')
@@ -121,7 +146,7 @@ with sync_playwright() as pw:
   voters[1].click('#message button')
   wait(voters[0],'inspectRoom().meeting.chat.length===2')
   voters[0].wait_for_function('document.querySelector("#history").children.length===2');voters[0].wait_for_timeout(300)
-  voters[0].screenshot(path='../review10/screens/RTC-Meeting.png')
+  voters[0].screenshot(path='../review11/screens/RTC-Meeting.png')
   first=next(p for p in voters if p!=h)
   for p in [first]+[q for q in voters if q!=first]:
    p.tap("#voteTab");p.click(f'#ballots button[data-id="{target}"]');p.tap("#confirmVote")
@@ -130,7 +155,7 @@ with sync_playwright() as pw:
     recover(p,'vote')
     assert p.evaluate('inspectRoom().meeting.voted.includes(seat()) && inspectRoom().meeting.chat.length===2')
   for p in players:wait(p,'inspectRoom().result?.winner==="crew" && !inspectRoom().stage')
-  h.screenshot(path='../review10/screens/RTC-Result.png');h.click('#return')
+  h.screenshot(path='../review11/screens/RTC-Result.png');h.click('#return')
   for p in players:wait(p,'!inspectRoom().playing')
   print('4 players: ability, report, chat, votes, result, reset passed',flush=True)
   h.click('#settings');h.select_option('#choice','0');wait(h,'inspectRoom().mapId===0');h.wait_for_timeout(300);h.fill('#common','2');h.locator('#common').blur()
@@ -138,7 +163,7 @@ with sync_playwright() as pw:
   h.click('#close');h.click('#start')
   for p in players:wait(p,'inspectRoom().phase==="field" && !inspectRoom().stage')
   crew=next(p for p in guests if p.evaluate('inspectRoom().job==="crew"'))
-  crew.screenshot(path='../review10/screens/16.png');crew.tap('#use');rail=crew.locator('.rail').bounding_box()
+  crew.screenshot(path='../review11/screens/16.png');crew.tap('#use');rail=crew.locator('.rail').bounding_box()
   x=rail['x']+50;y=rail['y']+40
   crew.mouse.move(x,y);crew.mouse.down();crew.wait_for_timeout(440)
   crew.mouse.move(x+rail['width']-95,y);crew.mouse.up()

@@ -1,5 +1,14 @@
 // Label, initial value, min, max, step. Boolean options are switches.
 export const schema = {
+  madKnows: ["インポスターを認識", false],
+  madKnown: ["インポスター側から認識", false],
+  madVent: ["ベント使用", false],
+  madTasks: ["全タスク完了で認識", false],
+  madRepair: ["妨害復旧", false],
+  thirdAuto: ["第三陣営の初期枠を自動設定", true],
+  thirdCount: ["手動の初期枠", 1, 0, 15, 1],
+  recruit: ["サイドキック勧誘", false],
+  recruitLimit: ["勧誘上限（試合全体）", 1, 1, 15, 1],
   reconnect: ["再接続待機 秒（0で無効）", 15, 0, 120, 5],
   crewSight: ["クルーの視界 ×", 1, 0.5, 2, 0.25],
   badSight: ["インポスターの視界 ×", 1, 0.5, 2, 0.25],

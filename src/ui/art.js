@@ -1,3 +1,4 @@
+import { colors as suitColors } from "../core/room.js";
 import { thresholds } from "./thresholds.js";
 import { marks } from "./equipment.js";
 import { shade } from "./sight.js";
@@ -227,6 +228,8 @@ export function scene(c, m, actors, p, w, h, map, t) {
   if (m.id === 0 && !m.fullArt) lounge(c, sheets[2]);
   else clearLounge();
   if (map) {
+    for (const [x, y, label] of p.power?.pins || [])
+      text(c, label, x, y, 20 / z, "#ffe293");
     for (const grate of m.grates) c.drawImage(...grate);
     for (const r of m.rooms.slice(0, m.locations.length)) {
       const [x, y] = m.point(r[5], r[6]);
@@ -284,6 +287,12 @@ export function scene(c, m, actors, p, w, h, map, t) {
     c.strokeStyle = "cyan";
     c.lineWidth = 3;
     c.stroke();
+  }
+  for (const [x, y, label] of p.power?.pins || [])
+    text(c, label, x, y, 38, "#ffe293");
+  for (const q of p.power?.ghosts || []) {
+    actor(c, { ...q, face: 1 }, suitColors[q.color]);
+    text(c, q.name, q.x, q.y - 101, 26);
   }
   shade(c, m, p);
   for (let q of [...actors.values()].sort((a, b) => a.y - b.y))

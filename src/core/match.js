@@ -1,3 +1,18 @@
+import {
+  initPowers,
+  perform,
+  award,
+  eliminate,
+  replace,
+  updatePowers,
+  disguise,
+  info,
+  enterMeeting,
+  allowed,
+  canVent,
+  engineer,
+  jammed,
+} from "../roles/powers.js";
 import { doors, crosses } from "../maps/equipment.js";
 import {
   assign,
@@ -10,7 +25,7 @@ import { destination } from "../maps/vents.js";
 import { maps, nearby } from "../maps/approved.js";
 import { lookup, listRoles } from "../roles/registry.js";
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const team = (p) => lookup(p.job).team;
+const roleOf = (p) => lookup(p.job);
 export class Match {
   constructor(room, now) {
     this.room = room;
@@ -20,6 +35,8 @@ export class Match {
     this.phase = "field";
     this.bodies = [];
     this.now = now;
+    this.earned = new Set();
+    this.recruited = 0;
     this.turn = 0;
     this.roster = this.all().map(({ id, name, color }) => ({
       id,
@@ -42,6 +59,7 @@ export class Match {
         next: this.holdUntil + 5000,
       });
     }
+    initPowers(this);
   }
   play(...stages) {
     this.holdUntil = this.now;
@@ -59,7 +77,7 @@ export class Match {
     return this.all().filter((p) => !p.out);
   }
   progress() {
-    let crew = this.all().filter((p) => team(p) === "crew");
+    let crew = this.all().filter((p) => roleOf(p).tasks);
     return [
       crew.reduce((sum, p) => sum + p.tasks.size, 0),
       crew.reduce((n, p) => n + p.order.length, 0),
@@ -68,7 +86,7 @@ export class Match {
   needed() {
     return Math.min(
       this.opt.helpers,
-      this.alive().filter((p) => team(p) === "crew").length,
+      this.alive().filter((p) => roleOf(p).tasks).length,
     );
   }
   resolveRepair() {
@@ -78,19 +96,23 @@ export class Match {
         this.helpers.delete(i);
     if (this.helpers.size >= this.needed()) clearFault(this);
   }
-  check() {
+  check(expelled = null) {
     this.resolveRepair();
     if (this.phase === "end") return;
-    const live = this.alive(),
-      bad = live.filter((p) => team(p) === "impostor").length,
-      [n, total] = this.progress();
+    const third = !this.failure && award(this, expelled);
+    const live = this.alive();
+    const bad = live.filter((p) => roleOf(p).countAs === "impostor").length;
+    const hostile = live.some((p) => roleOf(p).countAs === "pack");
+    const [n, total] = this.progress();
     const winner = this.failure
       ? "impostor"
-      : !bad || (total && n >= total)
-        ? "crew"
-        : bad * 2 >= live.length
-          ? "impostor"
-          : null;
+      : third
+        ? "third"
+        : (total && n >= total) || (!bad && !hostile)
+          ? "crew"
+          : bad && bad * 2 >= live.length
+            ? "impostor"
+            : null;
     const context = {
       winner,
       live,
@@ -102,6 +124,9 @@ export class Match {
       .filter((p) => lookup(p.job).wins(context, p))
       .map((p) => p.id);
     if (winner || winners.length) {
+      for (const id of this.earned)
+        if (this.room.members.has(id) && !winners.includes(id))
+          winners.push(id);
       if (this.stage() !== "tally" && this.stage() !== "eject") this.play();
       this.phase = "end";
       this.result = {
@@ -109,13 +134,15 @@ export class Match {
         winners,
         reason:
           this.failure ||
-          (!bad
-            ? "インポスター不在"
-            : total && n >= total
-              ? "全タスク完了"
-              : winner
-                ? "生存人数の条件達成"
-                : "固有条件達成"),
+          (winner === "third"
+            ? "独自勝利条件を達成"
+            : !bad && !hostile
+              ? "敵対勢力不在"
+              : total && n >= total
+                ? "全タスク完了"
+                : winner
+                  ? "生存人数の条件達成"
+                  : "固有条件達成"),
         cast: this.all().map((p) => [p.id, p.job]),
       };
     }
@@ -123,7 +150,7 @@ export class Match {
   sight(p) {
     return (
       810 *
-      (team(p) === "impostor"
+      (roleOf(p).sabotage
         ? this.opt.badSight
         : this.opt.crewSight * (this.fault?.id === 0 ? 0.32 : 1))
     );
@@ -142,18 +169,28 @@ export class Match {
   rule(p) {
     return this.room.rules[listRoles().findIndex((r) => r.id === p.job)];
   }
-  target(p) {
+  attackRule(p) {
+    return roleOf(p).sabotage
+      ? this.room.rules[listRoles().findIndex((r) => r.id === "impostor")]
+      : this.rule(p);
+  }
+  target(p, recruit = false) {
     return this.alive()
       .filter(
         (q) =>
-          team(q) !== "impostor" &&
+          q !== p &&
+          allowed(this, p, q) &&
+          !q.offline &&
+          roleOf(q).countAs !== roleOf(p).countAs &&
+          (!recruit || roleOf(q).tasks) &&
           !q.ride &&
           q.vent < 0 &&
-          this.see(p, q, this.rule(p)[3]),
+          this.see(p, q, this.attackRule(p)[3]),
       )
       .sort((a, b) => distance(p, a) - distance(p, b))[0];
   }
   enter(p, reason) {
+    enterMeeting(this);
     clearFault(this);
     this.phase = "meeting";
     this.turn++;
@@ -178,11 +215,18 @@ export class Match {
       if (!ids.includes(id) || (v !== -1 && !ids.includes(v)))
         this.votes.delete(id);
     if (this.now < this.until && this.votes.size < ids.length) return;
+    const weighted = [];
+    for (const [voter, choice] of this.votes) {
+      const a = this.room.members.get(voter),
+        weight = a.job === "mayor" ? this.rule(a)[7] || 2 : 1;
+      for (let t = 0; t < weight; t++) weighted.push([voter, choice]);
+    }
+    for (const [a, b] of this.swaps)
+      if (ids.includes(a) && ids.includes(b))
+        for (const row of weighted)
+          row[1] = row[1] === a ? b : row[1] === b ? a : row[1];
     const scores = [-1, ...ids]
-      .map((id) => [
-        id,
-        [...this.votes.values()].filter((v) => v === id).length,
-      ])
+      .map((id) => [id, weighted.filter(([, v]) => v === id).length])
       .sort((a, b) => b[1] - a[1]);
     const [id, n] = scores[0],
       tie = n === scores[1]?.[1];
@@ -202,7 +246,7 @@ export class Match {
       turn: this.turn,
       msg,
       scores,
-      ...(this.opt.anonymous ? {} : { ballots: [...this.votes] }),
+      ...(this.opt.anonymous ? {} : { ballots: weighted }),
     };
     this.nextMeeting = this.holdUntil + this.opt.delay * 1000;
     this.phase = "field";
@@ -212,7 +256,7 @@ export class Match {
       p.next = this.holdUntil + 5000;
       p.effectUntil = 0;
     }
-    this.check();
+    this.check(expelled);
   }
   leave(id) {
     this.bodies = this.bodies.filter((b) => b.id !== id);
@@ -222,12 +266,14 @@ export class Match {
   tick(now) {
     this.now = now;
     expire(this);
+    updatePowers(this);
     if (this.phase === "meeting") this.tally();
   }
   action(p, m, now) {
     this.now = now;
     expire(this);
-    if (this.stage()) return;
+    updatePowers(this);
+    if (p.offline || this.stage()) return;
     if (this.phase === "end") {
       if (p.id === 0 && m.t === "return") {
         this.room.playing = false;
@@ -239,6 +285,28 @@ export class Match {
           q.out = false;
           this.room.place(q);
         }
+      }
+      return;
+    }
+    if (m.t === "power") {
+      const before = p.power,
+        uses = before.uses,
+        sample = before.sample,
+        anchor = before.anchor,
+        copy = before.copy,
+        message = before.message;
+      perform(this, p, m);
+      if (
+        before === p.power &&
+        uses === before.uses &&
+        sample === before.sample &&
+        anchor === before.anchor &&
+        copy === before.copy &&
+        message === before.message &&
+        !(before.display > now)
+      ) {
+        before.message = "対象・距離・発動条件を確認してください";
+        before.display = now + 2500;
       }
       return;
     }
@@ -271,7 +339,7 @@ export class Match {
       return;
     }
     if (p.ride) return;
-    const bad = team(p) === "impostor",
+    const bad = roleOf(p).sabotage,
       a = nearby(this.map, p);
     if (p.vent >= 0) {
       if (m.t === "vent" && [1, -1].includes(m.dir)) {
@@ -281,8 +349,19 @@ export class Match {
       } else if (m.t === "use") p.vent = -1;
       return;
     }
-    if (["begin", "finish", "fault", "pause"].includes(m.t))
+    if (["begin", "finish", "fault", "pause"].includes(m.t)) {
+      if (
+        !bad &&
+        !roleOf(p).tasks &&
+        !(
+          p.job === "madmate" &&
+          (m.t === "pause" ||
+            (m.repair === true ? this.opt.madRepair : this.opt.madTasks))
+        )
+      )
+        return;
       return operate(this, p, m, bad);
+    }
     if (
       !p.out &&
       m.t === "report" &&
@@ -291,11 +370,24 @@ export class Match {
       this.enter(p, "通報");
     else if (
       !p.out &&
-      m.t === "ability" &&
+      (m.t === "ability" || m.t === "recruit") &&
       now >= p.next &&
-      (!this.rule(p)[4] || p.uses < this.rule(p)[4])
+      !jammed(this, p) &&
+      (!(roleOf(p).sabotage && p.job !== "impostor" ? 0 : this.rule(p)[4]) ||
+        p.uses < this.rule(p)[4])
     ) {
-      if (!bad) {
+      if (m.t === "recruit") {
+        if (
+          p.job !== "jackal" ||
+          !this.opt.recruit ||
+          this.recruited >= this.opt.recruitLimit
+        )
+          return;
+        const q = this.target(p, true);
+        if (!q) return;
+        replace(this, q, "sidekick");
+        this.recruited++;
+      } else if (!roleOf(p).attack) {
         const role = lookup(p.job);
         if (!role.ability || !role.canUse(p)) return;
         role.use(p, now / 1000);
@@ -303,19 +395,22 @@ export class Match {
       } else {
         let q = this.target(p);
         if (!q) return;
-        q.out = true;
-        pause(q, now);
-        this.bodies.push({ x: q.x, y: q.y, id: q.id, color: q.color });
+        eliminate(this, q);
       }
       p.uses++;
-      p.next = now + this.rule(p)[2] * 1000;
+      p.next = now + this.attackRule(p)[2] * 1000;
       this.check();
     } else if (m.t === "use" && !a.dest) {
       if (a.label === "緊急会議" && !p.out && p.calls) {
         if (this.fault || now < this.nextMeeting) return;
         p.calls--;
         this.enter(p, "緊急会議");
-      } else if (a.label === "ベント" && bad && !p.out) {
+      } else if (
+        a.label === "ベント" &&
+        canVent(this, p) &&
+        !p.out &&
+        (p.job !== "engineer" || engineer(this, p))
+      ) {
         p.vent = this.map.vents.findIndex(([x, y]) =>
           this.see(p, { x, y }, 115),
         );
@@ -330,7 +425,16 @@ export class Match {
     for (let q of state.list) {
       let u = this.room.members.get(q.id);
       if (!field) q.out = u.out;
-      if (q.id !== id && (!field || u.vent >= 0 || u.out || !this.see(p, u))) {
+      if (field) Object.assign(q, disguise(this, u) || {});
+
+      if (
+        q.id !== id &&
+        (!field ||
+          (u.power.active === "phantom" && u.power.until > this.now) ||
+          u.vent >= 0 ||
+          u.out ||
+          !this.see(p, u))
+      ) {
         Object.assign(q, {
           hidden: true,
           x: 0,
@@ -354,6 +458,7 @@ export class Match {
             }))
           : undefined,
       job: p.job,
+      power: info(this, p),
       phase: this.phase,
       turn: this.turn,
       out: p.out,
@@ -361,7 +466,11 @@ export class Match {
       progress: this.progress(),
       tasks: [...p.tasks],
       grace: this.alive().length <= 6 ? this.opt.grace : 0,
-      order: team(p) === "crew" && this.fault?.id !== 1 ? p.order : [],
+      order:
+        (roleOf(p).tasks || (p.job === "madmate" && this.opt.madTasks)) &&
+        this.fault?.id !== 1
+          ? p.order
+          : [],
       fault: this.fault
         ? {
             ...this.fault,
@@ -376,9 +485,13 @@ export class Match {
       vision: this.sight(p),
       uses: p.uses,
       effect: Math.max(0, p.effectUntil - this.now),
-      origin: p.wave ? [p.wave.x, p.wave.y] : null,
+      origin: p.wave && p.effectUntil > this.now ? [p.wave.x, p.wave.y] : null,
       meetingWait: Math.max(0, Math.ceil((this.nextMeeting - this.now) / 1000)),
-      inRange: p.job !== "impostor" || !!this.target(p),
+      inRange: !roleOf(p).attack || !!this.target(p),
+      earned: this.earned.has(id),
+      ...(p.job === "jackal" && this.opt.recruit
+        ? { recruitLeft: this.opt.recruitLimit - this.recruited }
+        : {}),
       wait: Math.max(0, Math.ceil((p.next - this.now) / 1000)),
       bodies,
       report: bodies.some((b) => distance(p, b) <= 205),

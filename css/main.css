@@ -2100,3 +2100,112 @@ aside #start:disabled {
   grid-column: 1/-1;
   color: #a0ffdf;
 }
+#book section {
+  display: block;
+  padding: 0;
+  margin: 12px 0;
+  width: 100%;
+}
+#book section h3 {
+  padding: 8px 14px;
+  border-left: 5px solid #8efcd9;
+  background: #0c192a;
+}
+#book #group-impostor h3 {
+  border-color: #ff8686;
+}
+#book #group-third h3 {
+  border-color: #f9d973;
+}
+#book .details11 {
+  display: block;
+  grid-column: 1/-1;
+  color: #fff2cd;
+  font-size: clamp(14px, 2vmin, 19px);
+  line-height: 1.6;
+}
+#book fieldset {
+  min-width: 0;
+}
+#recruitAction {
+  position: fixed;
+  right: 14vmin;
+  top: 12px;
+  min-height: 48px;
+  font: bold 16px system-ui;
+  border: 3px solid #f7d988;
+  background: #453258;
+  color: white;
+  border-radius: 12px;
+  padding: 10px;
+}
+.overview #recruitAction {
+  display: none;
+}
+#recruitAction:disabled {
+  opacity: 0.6;
+}
+#powerPanel {
+  padding: 24px;
+  width: min(480px, 94vw);
+  background: #15253b;
+  color: white;
+  border: 5px solid #8caabd;
+  border-radius: 20px;
+}
+#powerPanel label {
+  display: block;
+  margin: 14px 0;
+}
+#powerPanel select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  font-size: 18px;
+  border-radius: 10px;
+}
+#powerPanel button,
+#power,
+#assembly #meetingPower {
+  font: bold clamp(14px, 2vmin, 18px) system-ui;
+  min-height: 44px;
+  border: 2px solid #0c182a;
+  background: #7be2d0;
+  color: #102841;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+#powerPanel button {
+  margin: 6px;
+}
+#power {
+  position: fixed;
+  top: 72px;
+  right: 15vmin;
+  pointer-events: auto;
+  max-width: 34vw;
+}
+.overview #power {
+  display: none;
+}
+#power:disabled,
+#assembly #meetingPower:disabled {
+  opacity: 0.55;
+}
+#roleJump {
+  width: 100%;
+  min-height: 46px;
+}
+#book fieldset {
+  scroll-margin-top: 180px;
+}
+#book section legend {
+  color: #ffda77;
+}
+#book label[hidden] {
+  display: none !important;
+}
+#privacy {
+  max-width: 35%;
+  overflow: auto;
+}

@@ -96,7 +96,8 @@ function attempt(host, code, events, prefix) {
         ++link.count > 90 ||
         !m ||
         typeof m !== "object" ||
-        JSON.stringify(m).length > (host ? 1024 : 16384)
+        JSON.stringify(m).length >
+          (host ? (m.t === "rules" ? 8192 : 1024) : 32768)
       ) {
         drop(id);
         return;

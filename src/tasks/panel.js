@@ -332,7 +332,7 @@ const fixes = [
 export function menuPanel(s, player, send, notice, lab = false) {
   const room = maps[s.mapId].roomAt(player.x, player.y);
   const demo = !s.phase,
-    bad = s.job === "impostor",
+    bad = !!s.job && !s.power?.canTask,
     map = s.mapId;
   const list = demo
     ? jobs.map((_, i) => i)
@@ -451,6 +451,7 @@ export function menuPanel(s, player, send, notice, lab = false) {
     s.fault &&
     !s.fault.helped &&
     !bad &&
+    (s.job !== "madmate" || s.options.madRepair) &&
     !s.out &&
     (s.fault.id === 4 || station(faults[s.fault.id][1], map) === room)
   ) {

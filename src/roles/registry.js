@@ -1,3 +1,5 @@
+import { additions } from "./catalog.js";
+import { madmate, jackal, sidekick } from "./special.js";
 import crew from "./crew.js";
 import impostor from "./impostor.js";
 import echo from "./echo.js";
@@ -23,6 +25,17 @@ export function register(role) {
     throw Error("Invalid role");
   roles.set(role.id, {
     recommended: [4, 15],
+    initial: 100,
+    slot: role.team,
+    countAs: role.team,
+    tasks: role.team === "crew",
+    attack: role.id === "impostor",
+    sabotage: role.id === "impostor",
+    icon: { crew: "✦", echo: "◎", impostor: "▲" }[role.id] || "✧",
+    condition:
+      role.team === "crew"
+        ? "全タスク完了または敵対勢力の排除"
+        : "人数条件または重大妨害の成功",
     origin: "未分類",
     uses: 0,
     duration: 0,
@@ -33,6 +46,10 @@ export function register(role) {
 register(echo);
 register(crew);
 register(impostor);
+register(madmate);
+register(jackal);
+register(sidekick);
+additions.forEach(register);
 export const listRoles = () => Array.from(roles.values());
 export const lookup = (id) => roles.get(id);
 export function activate(p, time) {

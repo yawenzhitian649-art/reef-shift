@@ -1,3 +1,4 @@
+import { powers } from "../ui/power.js";
 import { actor, loaded } from "../ui/art.js";
 import { audioState, audioSetup, sound } from "../ui/audio.js";
 audioSetup();
@@ -67,6 +68,11 @@ const meetingUI = assembly(
   (m) => game?.command(m),
   () => leave(),
 );
+const powersUI = powers(
+  hud,
+  (m) => game?.command(m),
+  () => input.reset(),
+);
 const duct = document.createElement("div");
 duct.id = "duct";
 duct.hidden = true;
@@ -89,6 +95,7 @@ action($("#report"), () => game.command({ t: "report" }));
 function leave(error = "") {
   audioState(null);
   document.querySelector("#probe")?.close();
+  powersUI.update(null, null);
   meetingUI.close();
   for (const p of actors.values()) lookup(p.role).onEvent(p, "leave");
   game?.close();
@@ -120,6 +127,11 @@ waiting.querySelector("button").onclick = () => leave();
 document.body.append(waiting);
 const ops = document.createElement("button");
 ops.id = "ops";
+const recruit = document.createElement("button");
+recruit.id = "recruitAction";
+recruit.hidden = true;
+recruit.onclick = () => game.command({ t: "recruit" });
+hud.append(recruit);
 ops.hidden = true;
 hud.append(ops);
 function openPanel(lab) {
@@ -145,6 +157,7 @@ function pulse() {
   if (
     !p ||
     busy() ||
+    powersUI.busy() ||
     state?.stage ||
     dialog.open ||
     state.meeting ||
@@ -165,10 +178,10 @@ function pulse() {
     a.dest ||
     (state.phase &&
       ((a.label === "緊急会議" && !state.out && state.calls && !state.fault) ||
-        (a.label === "ベント" && state.job === "impostor")))
+        (a.label === "ベント" && state.power?.canVent)))
   )
     return game.command({ t: "use" });
-  if (state.job === "impostor") return;
+  if (state.phase && !state.power?.canTask) return;
   if (!openPanel(false)) notice("ここに対象設備はありません");
 }
 action(button, () => {
@@ -179,7 +192,7 @@ action(button, () => {
   }
   if (p && activate(p, performance.now() / 1000)) {
     const rule = state.rules[listRoles().findIndex((r) => r.id === p.role)];
-    p.ready = performance.now() / 1000 + rule[2];
+    if (!solo) p.ready = performance.now() / 1000 + rule[2];
     if (p.wave) p.wave.range = rule[3];
   }
 });
@@ -201,6 +214,7 @@ const input = controls(
   () =>
     map ||
     busy() ||
+    powersUI.busy() ||
     state?.stage ||
     dialog.open ||
     state?.meeting ||
@@ -241,12 +255,28 @@ const palette = colors.map((color, i) => {
 });
 function receive(s, id) {
   audioState(s, id);
+  if (s.playing && state?.playing && s.job !== state.job) {
+    dismiss();
+    resetRecords();
+    notice("役職変更　" + lookup(s.job).name);
+  }
+  recruit.hidden = !(
+    s.phase === "field" &&
+    s.recruitLeft !== undefined &&
+    !s.out &&
+    !s.stage
+  );
+  recruit.textContent = "◇ 勧誘　残り " + (s.recruitLeft || 0);
+  if (!recruit.hidden) {
+    const cap = s.rules[listRoles().findIndex((r) => r.id === s.job)][4];
+    recruit.disabled = !!(s.wait || !s.recruitLeft || (cap && s.uses >= cap));
+  }
   me = id;
   if (!s.playing) resetRecords();
   sync(s);
   ops.hidden = !(
     solo ||
-    (s.phase === "field" && s.job === "impostor" && !s.out && s.vent < 0)
+    (s.phase === "field" && lookup(s.job).sabotage && !s.out && s.vent < 0)
   );
   ops.disabled = !!(s.fault || s.cd);
   ops.textContent = solo ? "設備テスト" : s.cd ? "妨害 " + s.cd + "秒" : "妨害";
@@ -278,6 +308,7 @@ function receive(s, id) {
       ].join("\n");
   }
   meetingUI.update(s, id);
+  powersUI.update(s, id);
   duct.hidden = !(s.vent >= 0);
   $("#report").disabled = !s.report || s.out || s.vent >= 0;
 
@@ -423,6 +454,7 @@ form.onsubmit = $("#submit").onclick = (e) => {
         if (!waiting.open) {
           input.reset();
           dismiss();
+          powersUI.close();
           waiting.showModal();
         }
         waiting.querySelector("div").textContent =
@@ -434,6 +466,7 @@ form.onsubmit = $("#submit").onclick = (e) => {
       read: () =>
         map ||
         busy() ||
+        powersUI.busy() ||
         state?.stage ||
         dialog.open ||
         state?.meeting ||
@@ -454,6 +487,7 @@ function frame(ms) {
       p.lift = p.target.lift;
       p.face = p.target.face;
       p.color = p.target.color;
+      p.name = p.target.name;
     }
     const p = actors.get(me),
       done = state.playing
@@ -466,6 +500,7 @@ function frame(ms) {
         ? state.job
         : "crew";
     p.vision = state.vision;
+    p.power = state.power;
     p.targets = solo
       ? jobs.flatMap((_, i) => (p.visited.has(i) ? [] : [i]))
       : (state.order || []).filter((i) => !state.tasks.includes(i));
@@ -488,7 +523,9 @@ function frame(ms) {
     button.hidden =
       !state.playing || !lookup(p.role).ability || state.out || state.vent >= 0;
     const budget =
-      state.rules[listRoles().findIndex((r) => r.id === p.role)][4];
+      lookup(p.role).sabotage && p.role !== "impostor"
+        ? 0
+        : state.rules[listRoles().findIndex((r) => r.id === p.role)][4];
     const empty = budget > 0 && state.uses >= budget;
     button.disabled = state.phase
       ? state.wait > 0 || empty || state.inRange === false
@@ -534,13 +571,17 @@ function frame(ms) {
               : "使用で緊急会議"
             : action === "はしご" || action === "移動床"
               ? action
-              : action === "ベント" && p.role === "impostor"
+              : action === "ベント" && state.power?.canVent
                 ? "使用でベントへ"
-                : p.role === "impostor"
+                : lookup(p.role).sabotage
                   ? "クルーに接近してキル"
-                  : state.tasks.length === state.order.length
-                    ? "完了"
-                    : "設備に近づいて使用";
+                  : state.earned
+                    ? "独自勝利確定・観戦中"
+                    : !lookup(p.role).tasks
+                      ? lookup(p.role).description
+                      : state.tasks.length === state.order.length
+                        ? "完了"
+                        : "設備に近づいて使用";
       const f = state.fault;
       const alert = f
         ? faults[f.id][0] +
@@ -573,6 +614,8 @@ function frame(ms) {
         })
         .join("\n");
       $("#tasks").innerText =
+        (state.power?.notes.join("　") || "") +
+        (state.power?.notes.length ? "\n" : "") +
         alert +
         (state.out ? "観戦中　" : "") +
         lookup(p.role).name +
@@ -589,7 +632,9 @@ function frame(ms) {
             ? state.wait + "秒"
             : state.inRange === false
               ? "範囲外"
-              : lookup(p.role).ability +
+              : lookup(p.role).icon +
+                " " +
+                lookup(p.role).ability +
                 (budget ? " 残" + (budget - state.uses) : "");
     }
     if (ms > noticeEnd && $("output").textContent) $("output").textContent = "";
