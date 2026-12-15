@@ -14,4 +14,4 @@ for p in Path('assets/maps').rglob('*'):
  if p.suffix.lower() in {'.png','.webp','.jpg','.jpeg'}:
   images[p.as_posix()]='data:'+mimetypes.guess_type(p.name)[0]+';base64,'+base64.b64encode(p.read_bytes()).decode()
 html=html.replace('<canvas>' , '<script>window.art='+json.dumps(images)+'</script><canvas>')
-Path('../Orbit-6.html').write_text(html,encoding='utf8')
+Path('../Orbit-6R.html').write_text(html,encoding='utf8')

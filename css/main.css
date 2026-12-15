@@ -778,3 +778,11 @@ aside #pulse {
 }
 #config input[type=number]{font-size:max(16px,2.2vmin)}
 #config{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+aside #stick {
+  pointer-events: none;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+aside :is(article,footer,#room,output:not(:empty)) { pointer-events:auto; }
+aside #pulse:disabled { opacity:.72; border-color:#aaa; background:#0e1323dc; }
+aside :is(#pulse,#report,#use){touch-action:none}

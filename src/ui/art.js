@@ -1,3 +1,4 @@
+import { shade } from "./sight.js";
 import { lounge, clearLounge } from "./lounge.js";
 import { installArt } from "../maps/artwork.js";
 import { maps } from "../maps/approved.js";
@@ -278,6 +279,7 @@ export function scene(c, m, actors, p, w, h, map, t) {
     c.lineWidth = 3;
     c.stroke();
   }
+  shade(c, m, p);
   for (let q of [...actors.values()].sort((a, b) => a.y - b.y))
     if (q === p || (!q.target.hidden && canSee(q.x, q.y))) {
       c.save();

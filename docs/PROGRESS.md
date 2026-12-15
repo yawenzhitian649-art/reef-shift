@@ -39,3 +39,6 @@ GitHub Pages でホスト作成・コード発行・移動を確認。STUNのみ
 
 ## No.005
 小型ラウンジの縮尺承認待ち。他室と正式版への反映は保留。tests/*.js と tests/screens.py 通過。Chromium 1180×820 タッチ模擬、静止時100回のRAFコールバック中央値0.1ms、95パーセンタイル0.2ms。GPU合成や実機FPSは含まない。追加RGBA面は約12.7MiB。大型の分割導入は素材到着後。
+
+## No.005-R
+全JSテストと tests/screens.py、tests/floating.py をChromium環境で確認。後者は単体HTMLのビルド後に実行。1600×900と1200×900で移動・停止・キャンセル・二指・使用・音響士・キーボードを検証。正式反映は保留。

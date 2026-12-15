@@ -77,6 +77,7 @@ export const maps = plans.map((m, id) => {
     markerPositions: m.vents,
     id,
     roomAt,
+    regions,
     point,
     free,
     visible,

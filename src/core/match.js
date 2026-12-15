@@ -296,6 +296,7 @@ export class Match {
       effect: Math.max(0, p.effectUntil - this.now),
       origin: p.wave ? [p.wave.x, p.wave.y] : null,
       meetingWait: Math.max(0, Math.ceil((this.nextMeeting - this.now) / 1000)),
+      inRange: p.job !== "impostor" || !!this.target(p),
       wait: Math.max(0, Math.ceil((p.next - this.now) / 1000)),
       bodies,
       report: bodies.some((b) => distance(p, b) <= 205),

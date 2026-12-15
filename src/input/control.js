@@ -1,38 +1,64 @@
-export function controls(stick, act) {
-  const keys = new Set();
+export function controls(stick, act, stop, blocked) {
+  const keys = new Set(),
+    surface = document.querySelector("canvas");
   let id = null,
-    v = [0, 0];
+    v = [0, 0],
+    cx,
+    cy,
+    r;
   function drag(e) {
     if (e.pointerId !== id) return;
-    const { left, top, width } = stick.getBoundingClientRect(),
-      r = width / 2;
-    const x = e.clientX - left - r,
-      y = e.clientY - top - r,
-      k = Math.max(r * 0.56, Math.hypot(x, y));
-    v = [x / k, y / k];
+    const dx = e.clientX - cx,
+      dy = e.clientY - cy,
+      length = Math.hypot(dx, dy);
+    const reach = r * 0.52,
+      k = Math.max(reach, length);
+    v = [dx / k, dy / k];
+    // Beyond the inner handle's travel, slide the base under the finger.
+    if (length > reach) {
+      cx = e.clientX - v[0] * reach;
+      cy = e.clientY - v[1] * reach;
+    }
+    stick.style.left = cx + "px";
+    stick.style.top = cy + "px";
     stick.firstChild.style.transform =
-      "translate(" + v[0] * r * 0.52 + "px," + v[1] * r * 0.52 + "px)";
+      "translate(" + v[0] * reach + "px," + v[1] * reach + "px)";
   }
   function reset() {
+    const active = id !== null || keys.size;
     keys.clear();
     id = null;
     v = [0, 0];
-    stick.firstChild.style.transform = "";
+    stick.hidden = true;
+    if (active) stop();
   }
-  stick.onpointerdown = (e) => {
-    if (id !== null) return;
+  surface.onpointerdown = (e) => {
+    if (
+      id !== null ||
+      e.button !== 0 ||
+      e.clientX >= innerWidth / 2 ||
+      stick.parentElement.hidden ||
+      blocked()
+    )
+      return;
+    surface.setPointerCapture(e.pointerId);
     id = e.pointerId;
-    stick.setPointerCapture(id);
+    cx = e.clientX;
+    cy = e.clientY;
+    stick.hidden = false;
+    r = stick.getBoundingClientRect().width / 2;
     drag(e);
   };
-  stick.onpointermove = drag;
-  stick.onlostpointercapture =
-    stick.onpointerup =
-    stick.onpointercancel =
+  surface.onpointermove = drag;
+  surface.onpointercancel =
+    surface.onlostpointercapture =
+    surface.onpointerup =
       (e) => {
-        if (id === e.pointerId) reset();
+        if (e.pointerId === id) reset();
       };
   window.onblur = reset;
+  window.addEventListener("resize", reset);
+  document.addEventListener("visibilitychange", reset);
   window.onkeydown = (e) => {
     if (stick.parentElement.hidden || document.querySelector("dialog[open]"))
       return;

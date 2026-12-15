@@ -150,5 +150,9 @@ export function session({ mode, code, name, limit, mapId }, ui) {
       fail("通信機能を開始できません。WebRTC対応ブラウザで開いてください");
     }
   }
-  return { close, command };
+  return {
+    close,
+    command,
+    stop: () => command({ t: "move", x: 0, y: 0, seq: ++seq }),
+  };
 }

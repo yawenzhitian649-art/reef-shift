@@ -42,6 +42,7 @@ try {
 const syncSettings = settings((m) => game.command(m));
 function menu(m) {
   plan.hidden = m === "join";
+  $("#practice").hidden = m !== "solo";
   mode = m;
   $("section").hidden = $("h1").hidden = !!m;
   form.hidden = !m;
@@ -69,7 +70,15 @@ for (let dir of [-1, 1]) {
   b.onclick = () => game.command({ t: "vent", dir });
   duct.append(b);
 }
-$("#report").onclick = () => game.command({ t: "report" });
+function action(el, fn) {
+  el.onpointerdown = (e) => {
+    if (e.button === 0 && !el.disabled) fn();
+  };
+  el.onclick = (e) => {
+    if (!e.detail && !el.disabled) fn();
+  };
+}
+action($("#report"), () => game.command({ t: "report" }));
 function leave(error = "") {
   document.querySelector("#probe")?.close();
   meetingUI.close();
@@ -123,7 +132,7 @@ function pulse() {
     notice(a.label + "を確認");
   }
 }
-button.onclick = () => {
+action(button, () => {
   const p = actors.get(me);
   if (state?.phase) {
     game.command({ t: "ability" });
@@ -134,13 +143,24 @@ button.onclick = () => {
     p.ready = performance.now() / 1000 + rule[2];
     if (p.wave) p.wave.range = rule[3];
   }
-};
+});
 const use = $("#use");
 use.onpointerdown = pulse;
 use.onclick = (e) => {
   if (!e.detail) pulse();
 };
-const input = controls($("#stick"), pulse);
+const input = controls(
+  $("#stick"),
+  pulse,
+  () => {
+    game?.stop();
+    const p = actors.get(me);
+    if (p?.target) {
+      for (const key of ["x", "y", "steps"]) p[key] = p.target[key];
+    }
+  },
+  () => map || dialog.open || state?.meeting || state?.result,
+);
 function toggleMap() {
   map = !map;
   hud.classList.toggle("overview", map);
@@ -334,7 +354,11 @@ function frame(ms) {
         ? [1, 2, 3].map((n) => p.visited.size >= n)
         : [p.steps > 0, !!p.wave],
       wait = Math.max(0, Math.ceil(p.ready - t));
-    p.role = state.playing && !solo && lookup(state.job) ? state.job : "echo";
+    p.role = solo
+      ? $("#practice").value
+      : lookup(state.job)
+        ? state.job
+        : "crew";
     p.vision = state.vision;
     if (state.phase && state.effect > 0 && state.origin) {
       const rule = state.rules[listRoles().findIndex((r) => r.id === p.role)];
@@ -356,7 +380,9 @@ function frame(ms) {
     const budget =
       state.rules[listRoles().findIndex((r) => r.id === p.role)][4];
     const empty = budget > 0 && state.uses >= budget;
-    button.disabled = !!state.phase && (state.wait > 0 || empty);
+    button.disabled = state.phase
+      ? state.wait > 0 || empty || state.inRange === false
+      : wait > 0;
     $("footer").textContent = state.playing
       ? maps[state.mapId].roomAt(p.x, p.y)
       : "出発デッキ";
@@ -416,8 +442,10 @@ function frame(ms) {
           ? "使用済み"
           : state.wait
             ? state.wait + "秒"
-            : lookup(p.role).ability +
-              (budget ? " 残" + (budget - state.uses) : "");
+            : state.inRange === false
+              ? "範囲外"
+              : lookup(p.role).ability +
+                (budget ? " 残" + (budget - state.uses) : "");
     }
     if (ms > noticeEnd && $("output").textContent) $("output").textContent = "";
   }

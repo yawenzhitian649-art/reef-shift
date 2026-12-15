@@ -48,6 +48,24 @@ function walls(c) {
     [24, "#171c2c"],
   ])
     stroke(rim, w, col);
+  c.restore();
+  c.save();
+  c.clip(shell);
+  stroke(rim, 30, "#342c3430");
+  stroke(rim, 7, "#101424");
+  c.restore();
+  // Upper bulkhead, panel joints and recessed trim.
+  const p = new Path2D(
+    "M1312 667 V612 L1460 464 H2636 L2784 612 V667 L2636 519 H1460 Z",
+  );
+  c.fillStyle = "#657084";
+  c.fill(p);
+  stroke(p, 6, "#0a1020");
+  stroke(new Path2D("M1314 646 L1460 499 H2636 L2782 646"), 15, "#883e50");
+  for (let x = 1460; x <= 2636; x += 147)
+    stroke(new Path2D("M" + x + " 466v52"), 3, "#222a3a");
+}
+function corridor(c) {
   for (const [x, y, w, h] of [
     [1176, 840, 136, 240],
     [2784, 776, 136, 240],
@@ -70,6 +88,12 @@ function walls(c) {
       c.fillStyle = "#546779";
       c.fillRect(0, y, len, 3);
     }
+    for (let u of [6, len - 15]) {
+      c.fillStyle = "#415162";
+      c.fillRect(u, 0, 9, 240);
+      c.fillStyle = "#bac7d0";
+      c.fillRect(u + 1, 0, 3, 240);
+    }
     for (let y of [-23, 263]) {
       box(c, 0, y - 21, Math.min(len, 136), 42, 8, "#46546a");
       box(c, 18, y - 11, Math.min(len, 136) - 36, 22, 10, "#9ae7ff", "#1e3549");
@@ -78,22 +102,6 @@ function walls(c) {
     }
     c.restore();
   }
-  c.restore();
-  c.save();
-  c.clip(shell);
-  stroke(rim, 30, "#342c3430");
-  stroke(rim, 7, "#101424");
-  c.restore();
-  // Upper bulkhead, panel joints and recessed trim.
-  const p = new Path2D(
-    "M1312 667 V612 L1460 464 H2636 L2784 612 V667 L2636 519 H1460 Z",
-  );
-  c.fillStyle = "#657084";
-  c.fill(p);
-  stroke(p, 6, "#0a1020");
-  stroke(new Path2D("M1314 646 L1460 499 H2636 L2782 646"), 15, "#883e50");
-  for (let x = 1460; x <= 2636; x += 147)
-    stroke(new Path2D("M" + x + " 466v52"), 3, "#222a3a");
 }
 function box(c, x, y, w, h, r, color, line = "#151725") {
   c.beginPath();
@@ -143,8 +151,30 @@ function piece(c, sheet, key, w, h) {
   c.translate(-w, plant ? h - 132 : -h);
   c.scale((2 * w) / a, (plant ? 132 : 2 * h) / b);
   c.translate(-x, -y);
-  c.clip(new Path2D(path));
-  c.drawImage(sheet, 0, 0, 900, (900 * sheet.height) / sheet.width);
+  // Isolate the warm floor and its shadows, preserving light tray details.
+  const layer = document.createElement("canvas");
+  layer.width = Math.ceil(a * 2);
+  layer.height = Math.ceil(b * 2);
+  const ctx = layer.getContext("2d", { willReadFrequently: true });
+  ctx.scale(2, 2);
+  ctx.translate(-x, -y);
+  ctx.clip(new Path2D(path));
+  ctx.drawImage(sheet, 0, 0, 900, (900 * sheet.height) / sheet.width);
+  const image = ctx.getImageData(0, 0, layer.width, layer.height),
+    rgba = image.data;
+  for (let i = 0; i < rgba.length; i += 4) {
+    const u = ((i / 4) % layer.width) / 2,
+      v = Math.floor(i / 4 / layer.width) / 2;
+    if (!plant && (u / a - 0.5) ** 2 + (v / b - 0.49) ** 2 < 0.094) continue;
+    if (
+      rgba[i] >= rgba[i + 2] - 4 &&
+      rgba[i] > 52 &&
+      rgba[i] >= rgba[i + 1] - 2
+    )
+      rgba[i + 3] = 0;
+  }
+  ctx.putImageData(image, 0, 0);
+  c.drawImage(layer, x, y, a, b);
 }
 export function clearLounge() {
   room = null;
@@ -159,7 +189,7 @@ function bake(sheet, images) {
   c.translate(-x, -y);
   c.fillStyle = "#090e1a";
   c.fillRect(...bounds);
-  for (const [key, paint] of Object.entries({ floor, walls })) {
+  for (const [key, paint] of Object.entries({ floor, walls, corridor })) {
     if (images[key]) c.drawImage(images[key], ...bounds);
     else paint(c);
   }
