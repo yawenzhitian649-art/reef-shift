@@ -1,3 +1,5 @@
+import { menuPanel, busy, dismiss, sync } from "../tasks/panel.js";
+import { jobs, station, faults } from "../tasks/catalog.js";
 import { settings } from "../ui/settings.js";
 import { installProbe } from "../ui/probe.js";
 import { assembly } from "../ui/assembly.js";
@@ -85,6 +87,7 @@ function leave(error = "") {
   for (const p of actors.values()) lookup(p.role).onEvent(p, "leave");
   game?.close();
   game = null;
+  dismiss();
   state = null;
   actors.clear();
   input.reset();
@@ -102,9 +105,29 @@ function notice(s) {
   $("output").textContent = s;
   noticeEnd = performance.now() + 2800;
 }
+const ops = document.createElement("button");
+ops.id = "ops";
+ops.hidden = true;
+hud.append(ops);
+function openPanel(lab) {
+  input.reset();
+  const p = actors.get(me);
+  return menuPanel(
+    state,
+    maps[state.mapId].roomAt(p.x, p.y),
+    (m) => game.command(m),
+    (msg, currentJob) => {
+      if (solo && currentJob !== undefined && msg === "操作完了")
+        p.visited.add(currentJob);
+      notice(msg);
+    },
+    lab,
+  );
+}
+ops.onclick = () => openPanel(true);
 function pulse() {
   const p = actors.get(me);
-  if (!p || dialog.open || state.meeting || state.result) return;
+  if (!p || busy() || dialog.open || state.meeting || state.result) return;
   if (map) {
     toggleMap();
     return;
@@ -113,24 +136,17 @@ function pulse() {
     activate(p, performance.now() / 1000);
     return;
   }
-  if (state.phase) {
-    game.command({ t: "use" });
-    return;
-  }
   const a = nearby(maps[state.mapId], p);
-  if (a.dest) {
-    game.command({ t: "use" });
-    notice(a.label);
-    return;
-  }
-  if (["ベント", "緊急会議"].includes(a.label)) {
-    notice(a.label + "（対戦処理は未実装）");
-    return;
-  }
-  if (a.label !== "通路") {
-    if (p.visited.size < 3) p.visited.add(a.label);
-    notice(a.label + "を確認");
-  }
+  if (
+    state.vent >= 0 ||
+    a.dest ||
+    (state.phase &&
+      ((a.label === "緊急会議" && !state.out && state.calls && !state.fault) ||
+        (a.label === "ベント" && state.job === "impostor")))
+  )
+    return game.command({ t: "use" });
+  if (state.job === "impostor") return;
+  if (!openPanel(false)) notice("ここに対象設備はありません");
 }
 action(button, () => {
   const p = actors.get(me);
@@ -159,7 +175,7 @@ const input = controls(
       for (const key of ["x", "y", "steps"]) p[key] = p.target[key];
     }
   },
-  () => map || dialog.open || state?.meeting || state?.result,
+  () => map || busy() || dialog.open || state?.meeting || state?.result,
 );
 function toggleMap() {
   map = !map;
@@ -186,6 +202,14 @@ const palette = colors.map((color, i) => {
 });
 function receive(s, id) {
   me = id;
+  sync(s);
+  ops.hidden = !(
+    solo ||
+    (s.phase === "field" && s.job === "impostor" && !s.out && s.vent < 0)
+  );
+  ops.disabled = !!(s.fault || s.cd);
+  ops.textContent = solo ? "設備テスト" : s.cd ? "妨害 " + s.cd + "秒" : "妨害";
+
   if (s.phase !== state?.phase) {
     input.reset();
     if (map) toggleMap();
@@ -331,7 +355,7 @@ form.onsubmit = $("#submit").onclick = (e) => {
       fail: leave,
       notice,
       read: () =>
-        map || dialog.open || state?.meeting || state?.result
+        map || busy() || dialog.open || state?.meeting || state?.result
           ? [0, 0]
           : input.read(),
     },
@@ -351,7 +375,7 @@ function frame(ms) {
     }
     const p = actors.get(me),
       done = state.playing
-        ? [1, 2, 3].map((n) => p.visited.size >= n)
+        ? jobs.map((_, i) => i + 1).map((n) => p.visited.size >= n)
         : [p.steps > 0, !!p.wave],
       wait = Math.max(0, Math.ceil(p.ready - t));
     p.role = solo
@@ -395,9 +419,11 @@ function frame(ms) {
         "/" +
         done.length;
       $("#tasks").innerText = state.playing
-        ? "タスク：\n各部屋で使用して点検 (" +
+        ? "タスク：\n各室で使用・設備テスト (" +
           done.filter(Boolean).length +
-          "/3)"
+          "/" +
+          jobs.length +
+          ")"
         : checks.map((s, i) => (done[i] ? "✓ " : "○ ") + s).join("\n");
       $("progress").value = done.filter(Boolean).length;
       const role = lookup(p.role);
@@ -416,7 +442,7 @@ function frame(ms) {
       const status =
         state.vent >= 0
           ? "使用でベントから出る"
-          : action === "緊急会議" && !state.out && state.calls
+          : action === "緊急会議" && !state.fault && !state.out && state.calls
             ? state.meetingWait
               ? "会議まで " + state.meetingWait + "秒"
               : "使用で緊急会議"
@@ -426,17 +452,37 @@ function frame(ms) {
                 ? "使用でベントへ"
                 : p.role === "impostor"
                   ? "クルーに接近してキル"
-                  : state.tasks.length >= state.options.tasks
-                    ? "点検完了"
-                    : state.tasks.includes(room)
-                      ? "この部屋は点検済み"
-                      : "点検 " +
-                        state.tasks.length +
-                        "/" +
-                        state.options.tasks +
-                        "　各室で使用";
+                  : state.tasks.length === state.order.length
+                    ? "完了"
+                    : "対象の部屋で使用";
+      const f = state.fault;
+      const alert = f
+        ? faults[f.id][0] +
+          " " +
+          f.left +
+          "秒　" +
+          (f.id === 4
+            ? station(faults[4][1], state.mapId) + "閉鎖・遠隔解錠"
+            : station(faults[f.id][1], state.mapId)) +
+          "で使用\n"
+        : "";
+      const todo = state.order
+        .filter((i) => !state.tasks.includes(i))
+        .map((i) => {
+          const where = station(jobs[i][2], state.mapId);
+          return (where === room ? "▶ " : "・") + where + "　" + jobs[i][0];
+        })
+        .join("\n");
       $("#tasks").innerText =
-        (state.out ? "観戦中　" : "") + lookup(p.role).name + "　" + status;
+        alert +
+        (state.out ? "観戦中　" : "") +
+        lookup(p.role).name +
+        "　" +
+        (f?.id === 1 ? "通信断" : status + "\n" + todo);
+      if (f?.id === 1) {
+        $("#count").textContent = "通信断";
+        $("progress").value = 0;
+      }
       if (!button.hidden)
         button.innerText = empty
           ? "使用済み"

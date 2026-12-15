@@ -8,7 +8,19 @@ export const schema = {
   vote: ["投票時間 秒", 90, 10, 300, 5],
   anonymous: ["匿名投票", true],
   reveal: ["追放時に役職を公開", false],
-  tasks: ["タスク数／人", 3, 1, 6, 1],
+  common: ["共通タスク", 1, 0, 2, 1],
+  short: ["短時間タスク", 1, 0, 3, 1],
+  long: ["長時間タスク", 1, 0, 3, 1],
+  cooldown: ["妨害共通 CD 秒", 30, 0, 120, 5],
+  grace: ["6人以下の緊急復旧 延長秒", 15, 0, 60, 5],
+  ...Object.fromEntries(
+    ["停電", "通信障害", "酸素異常（中・大）", "機関異常", "ドア閉鎖"].flatMap(
+      (name, i) => [
+        ["enable" + i, [name, true]],
+        ["time" + i, [name + " 秒", [25, 25, 45, 45, 10][i], 5, 120, 5]],
+      ],
+    ),
+  ),
 };
 export const defaultOptions = () =>
   Object.fromEntries(Object.entries(schema).map(([k, v]) => [k, v[1]]));

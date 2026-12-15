@@ -1,3 +1,4 @@
+import { assign, operate, expire, clearFault } from "../tasks/catalog.js";
 import { destination } from "../maps/vents.js";
 import { maps, nearby } from "../maps/approved.js";
 import { lookup, listRoles } from "../roles/registry.js";
@@ -13,6 +14,7 @@ export class Match {
     this.bodies = [];
     this.now = now;
     this.turn = 0;
+    assign(this);
     for (const p of this.all()) {
       Object.assign(p, {
         out: false,
@@ -36,7 +38,7 @@ export class Match {
     let crew = this.all().filter((p) => team(p) === "crew");
     return [
       crew.reduce((sum, p) => sum + p.tasks.size, 0),
-      crew.length * this.opt.tasks,
+      crew.reduce((n, p) => n + p.order.length, 0),
     ];
   }
   check() {
@@ -44,8 +46,9 @@ export class Match {
     const live = this.alive(),
       bad = live.filter((p) => team(p) === "impostor").length,
       [n, total] = this.progress();
-    const winner =
-      !bad || (total && n >= total)
+    const winner = this.failure
+      ? "impostor"
+      : !bad || (total && n >= total)
         ? "crew"
         : bad * 2 >= live.length
           ? "impostor"
@@ -65,20 +68,25 @@ export class Match {
       this.result = {
         winner,
         winners,
-        reason: !bad
-          ? "インポスター不在"
-          : total && n >= total
-            ? "全タスク完了"
-            : winner
-              ? "生存人数の条件達成"
-              : "固有条件達成",
+        reason:
+          this.failure ||
+          (!bad
+            ? "インポスター不在"
+            : total && n >= total
+              ? "全タスク完了"
+              : winner
+                ? "生存人数の条件達成"
+                : "固有条件達成"),
         cast: this.all().map((p) => [p.id, p.job]),
       };
     }
   }
   sight(p) {
     return (
-      810 * (team(p) === "impostor" ? this.opt.badSight : this.opt.crewSight)
+      810 *
+      (team(p) === "impostor"
+        ? this.opt.badSight
+        : this.opt.crewSight * (this.fault?.id === 0 ? 0.32 : 1))
     );
   }
   see(p, q, max = this.sight(p)) {
@@ -102,6 +110,7 @@ export class Match {
       .sort((a, b) => distance(p, a) - distance(p, b))[0];
   }
   enter(p, reason) {
+    clearFault(this);
     this.phase = "meeting";
     this.turn++;
     this.voteAt = this.now + this.opt.discuss * 1000;
@@ -110,6 +119,7 @@ export class Match {
     this.votes = new Map();
     this.chat = [];
     for (const q of this.all()) {
+      q.work = null;
       q.dir = [0, 0];
       q.ride = null;
       q.vent = -1;
@@ -161,10 +171,12 @@ export class Match {
   }
   tick(now) {
     this.now = now;
+    expire(this);
     if (this.phase === "meeting") this.tally();
   }
   action(p, m, now) {
     this.now = now;
+    expire(this);
     if (this.phase === "end") {
       if (p.id === 0 && m.t === "return") {
         this.room.playing = false;
@@ -218,6 +230,8 @@ export class Match {
       } else if (m.t === "use") p.vent = -1;
       return;
     }
+    if (["begin", "finish", "fault"].includes(m.t))
+      return operate(this, p, m, bad);
     if (
       !p.out &&
       m.t === "report" &&
@@ -246,7 +260,7 @@ export class Match {
       this.check();
     } else if (m.t === "use" && !a.dest) {
       if (a.label === "緊急会議" && !p.out && p.calls) {
-        if (now < this.nextMeeting) return;
+        if (this.fault || now < this.nextMeeting) return;
         p.calls--;
         this.enter(p, "緊急会議");
       } else if (a.label === "ベント" && bad && !p.out) {
@@ -254,12 +268,6 @@ export class Match {
           this.see(p, { x, y }, 115),
         );
         if (p.vent >= 0) [p.x, p.y] = this.map.vents[p.vent];
-      } else if (team(p) === "crew") {
-        const room = this.map.roomAt(p.x, p.y);
-        if (room !== "通路" && p.tasks.size < this.opt.tasks) {
-          p.tasks.add(room);
-          this.check();
-        }
       }
     }
   }
@@ -290,6 +298,12 @@ export class Match {
       vent: p.vent,
       progress: this.progress(),
       tasks: [...p.tasks],
+      grace: this.alive().length <= 6 ? this.opt.grace : 0,
+      order: team(p) === "crew" && this.fault?.id !== 1 ? p.order : [],
+      fault: this.fault
+        ? { ...this.fault, left: Math.ceil((this.fault.end - this.now) / 1000) }
+        : null,
+      cd: Math.max(0, Math.ceil((this.readyAt - this.now) / 1000)),
       calls: p.calls,
       vision: this.sight(p),
       uses: p.uses,

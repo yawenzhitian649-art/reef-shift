@@ -1,6 +1,6 @@
 import { onFloor } from "../maps/lounge.js";
 // Static walkable hull only. Furniture has separate host-side line of sight.
-const cell = 8;
+const cell = 4;
 function raster(m) {
   const stride = Math.ceil(m.w / cell),
     data = new Uint8Array(stride * Math.ceil(m.h / cell));
@@ -22,9 +22,9 @@ function raster(m) {
     data[Math.round(x / cell) + Math.round(y / cell) * stride];
 }
 const grids = new WeakMap();
-const directions = Array.from({ length: 480 }, (_, i) => [
-  Math.cos((i * Math.PI) / 240),
-  Math.sin((i * Math.PI) / 240),
+const directions = Array.from({ length: 960 }, (_, i) => [
+  Math.cos((i * Math.PI) / 480),
+  Math.sin((i * Math.PI) / 480),
 ]);
 let last;
 export function shade(c, m, p) {
@@ -36,7 +36,7 @@ export function shade(c, m, p) {
   if (
     last?.m !== m ||
     last.radius !== radius ||
-    Math.hypot(last.x - p.x, last.y - p.y) > 3
+    Math.hypot(last.x - p.x, last.y - p.y) > 1
   ) {
     const path = new Path2D();
     path.rect(-2000, -2000, m.w + 4000, m.h + 4000);
@@ -44,7 +44,12 @@ export function shade(c, m, p) {
       let d = 0;
       while (d < radius && open(p.x + d * dx, p.y + d * dy)) d += cell;
       // Include the near wall face; geometry beyond it is opaque.
-      d += Math.min(108, d * 0.5 + 40);
+      if (d < radius) {
+        for (let step = cell / 2; step >= 0.5; step /= 2)
+          if (!open(p.x + (d - step) * dx, p.y + (d - step) * dy)) d -= step;
+        d += Math.min(34, d * 0.2 + 10);
+      }
+      d = Math.min(d, radius);
       const x = p.x + d * dx,
         y = p.y + d * dy;
       if (i) path.lineTo(x, y);

@@ -271,7 +271,7 @@ export function scene(c, m, actors, p, w, h, map, t) {
     c.arc(
       p.wave.x,
       p.wave.y,
-      ((t - p.wave.time) * p.wave.range) / (p.wave.duration || 1),
+      (Math.max(0,t - p.wave.time) * p.wave.range) / (p.wave.duration || 1),
       0,
       7,
     );

@@ -768,21 +768,161 @@ aside #pulse {
   }
 }
 /* Keep native WebKit form styling from obscuring the selected value. */
-#config select{
- -webkit-appearance:none;
- appearance:none;
- padding-right:2em;
- background:#41576b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right .65em center;
- color:#fff;
- -webkit-text-fill-color:#fff;
+#config select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2em;
+  background: #41576b
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E")
+    no-repeat right 0.65em center;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
 }
-#config input[type=number]{font-size:max(16px,2.2vmin)}
-#config{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#config input[type="number"] {
+  font-size: max(16px, 2.2vmin);
+}
+#config {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
 aside #stick {
   pointer-events: none;
   bottom: auto;
   transform: translate(-50%, -50%);
 }
-aside :is(article,footer,#room,output:not(:empty)) { pointer-events:auto; }
-aside #pulse:disabled { opacity:.72; border-color:#aaa; background:#0e1323dc; }
-aside :is(#pulse,#report,#use){touch-action:none}
+aside :is(article, footer, #room, output:not(:empty)) {
+  pointer-events: auto;
+}
+aside #pulse:disabled {
+  opacity: 0.72;
+  border-color: #aaa;
+  background: #0e1323dc;
+}
+aside :is(#pulse, #report, #use) {
+  touch-action: none;
+}
+#console {
+  box-sizing: border-box;
+  width: min(580px, 94vw);
+  padding: 24px;
+  color: #e7f6ff;
+  background: linear-gradient(135deg, #162e47, #10182e);
+  border: 2px solid #5e879e;
+  box-shadow: 0 16px 80px #0009;
+  font: 17px system-ui;
+  text-align: left;
+}
+#console h2 {
+  font-size: 23px;
+  margin: 6px 0 18px;
+}
+#console p {
+  color: #94dce6;
+  clear: both;
+}
+#console button,
+#ops {
+  font: 600 17px system-ui;
+  min-height: 48px;
+  border: 1px solid #568299;
+  background: #203e56;
+  border-radius: 12px;
+  padding: 10px 16px;
+  color: white;
+  touch-action: manipulation;
+  box-shadow: none;
+}
+#console .shut {
+  float: right;
+  font-size: 14px;
+  min-height: 40px;
+}
+#console .rack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #091727;
+  border-radius: 15px;
+  padding: 22px 12px;
+  min-height: 130px;
+}
+#console .rack button {
+  flex: 1 0 auto;
+  font-size: 19px;
+  touch-action: none;
+}
+#console .pins,
+#console .mesh {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20%;
+  text-align: center;
+}
+#console .mesh {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  color: #658196;
+}
+#console .mesh button {
+  color: #ffd477;
+  font-size: 26px;
+}
+#console .live {
+  outline: 3px solid currentColor;
+}
+#console button:disabled {
+  opacity: 0.42;
+}
+#console progress,
+#console input {
+  position: static;
+  width: 95%;
+  height: 28px;
+  accent-color: #46e4cd;
+  touch-action: none;
+}
+#console .rail {
+  width: 100%;
+  background: #4ddbbe36;
+  position: relative;
+  border-radius: 10px;
+  border-right: 5px solid #44edc7;
+}
+#console .rail button {
+  position: relative;
+  width: 100px;
+  height: 80px;
+  background: #ffce79;
+  color: #13273a;
+}
+#ops {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  z-index: 3;
+}
+.overview #ops {
+  display: none;
+}
+#console progress {
+  z-index: auto;
+}
+#ops {
+  left: auto;
+  right: 14vmin;
+  transform: none;
+}
+#console button {
+  margin: 0;
+}
+#console p {
+  background: #19364b;
+  font-size: 16px;
+}
+#console .pins button {
+  font-size: 24px;
+}

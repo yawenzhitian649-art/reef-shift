@@ -5,7 +5,7 @@ import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-6.0";
+export const version = "orbit-006";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -210,6 +210,7 @@ export class Room {
         if (t >= 1) p.ride = null;
         return;
       }
+      const { x, y } = p;
       if (now - p.at < 400)
         move(
           p,
@@ -218,6 +219,12 @@ export class Room {
           dt,
           this.speed,
         );
+      if (this.match?.fault?.id === 4 && !p.out) {
+        const map = maps[this.mapId],
+          closed = this.mapId === 2 ? "貨物庫" : "保管庫";
+        if ((map.roomAt(x, y) === closed) !== (map.roomAt(p.x, p.y) === closed))
+          Object.assign(p, { x, y });
+      }
     });
   }
   snapshot() {

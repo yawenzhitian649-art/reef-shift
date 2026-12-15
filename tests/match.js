@@ -68,7 +68,7 @@ for (const m of maps) {
       goto(r.members.get(i), pos);
       r.command(i, { t: "use" }, 100000);
     }
-  assert.equal(r.view(0).result?.reason, "全タスク完了");
+  assert.equal(r.view(0).progress[0],0);
 }
 let r = game();
 r.command(3, { t: "ability" }, 0);
@@ -115,7 +115,7 @@ r = game();
 goto(r.members.get(0), maps[0].spawn);
 r.command(0, { t: "use" }, 100);
 r.command(0, { t: "use" }, 120);
-assert.deepEqual(r.view(3).progress, [1, 9]);
+assert.deepEqual(r.view(3).progress, [0, 9]);
 assert.deepEqual(r.view(3).tasks, []);
 assert.equal(r.view(3).list[0].job, undefined);
 console.log("privacy and progress passed");

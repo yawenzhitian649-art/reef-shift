@@ -32,10 +32,10 @@ function setup(anonymous) {
     discuss: 10,
     vote: 15,
     reveal: true,
-    tasks: 2,
+    long: 0,
   };
   room.command(1, { t: "options", options });
-  assert.equal(room.options.tasks, 3);
+  assert.equal(room.options.long, 1);
   room.command(0, { t: "options", options });
   room.command(0, { t: "options", options: { ...options, delay: -10 } });
   assert.equal(room.options.delay, 10);
