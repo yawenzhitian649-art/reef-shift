@@ -115,6 +115,9 @@ for (const d of defs) {
       assert.equal(q.power.uses, 0);
       a.slice(2, 6).forEach((x) => (x.out = true));
       g.check();
+      assert(!g.result);
+      a[7].out = true;
+      g.check();
       assert.deepEqual(g.result.winners, [0, 1]);
       break;
     case "engineer":

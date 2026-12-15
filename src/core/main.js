@@ -1,3 +1,4 @@
+import { badge } from "../ui/icons.js";
 import { powers } from "../ui/power.js";
 import { actor, loaded } from "../ui/art.js";
 import { audioState, audioSetup, sound } from "../ui/audio.js";
@@ -129,6 +130,7 @@ const ops = document.createElement("button");
 ops.id = "ops";
 const recruit = document.createElement("button");
 recruit.id = "recruitAction";
+badge(recruit, lookup("sidekick"));
 recruit.hidden = true;
 recruit.onclick = () => game.command({ t: "recruit" });
 hud.append(recruit);
@@ -520,6 +522,10 @@ function frame(ms) {
       ...b,
       tint: colors[b.color],
     }));
+    if (button.dataset.job !== p.role) {
+      badge(button, lookup(p.role));
+      button.dataset.job = p.role;
+    }
     button.hidden =
       !state.playing || !lookup(p.role).ability || state.out || state.vent >= 0;
     const budget =
@@ -632,7 +638,7 @@ function frame(ms) {
             ? state.wait + "秒"
             : state.inRange === false
               ? "範囲外"
-              : lookup(p.role).icon +
+              : "" +
                 " " +
                 lookup(p.role).ability +
                 (budget ? " 残" + (budget - state.uses) : "");

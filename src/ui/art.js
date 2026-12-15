@@ -1,3 +1,4 @@
+import { pilot } from "./pilot.js";
 import { colors as suitColors } from "../core/room.js";
 import { thresholds } from "./thresholds.js";
 import { marks } from "./equipment.js";
@@ -227,6 +228,7 @@ export function scene(c, m, actors, p, w, h, map, t) {
   }
   if (m.id === 0 && !m.fullArt) lounge(c, sheets[2]);
   else clearLounge();
+  if (m.id === 0 && !m.fullArt && location.hash !== "#before") pilot(c, m);
   if (map) {
     for (const [x, y, label] of p.power?.pins || [])
       text(c, label, x, y, 20 / z, "#ffe293");

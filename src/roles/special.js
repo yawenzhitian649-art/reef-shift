@@ -30,10 +30,11 @@ const pack = {
   team: "third",
   countAs: "pack",
   recommended: [7, 15],
-  condition: "生存する一味が全生存者の半数以上",
+  condition: "本体ジャッカル生存・インポスター本体不在で一味が生存者の半数以上",
   wins: (s, p) => s.earned?.has(p.id) || false,
   achieved: (live) =>
-    live.length > 0 &&
+    live.some((p) => p.job === "jackal") &&
+    !live.some((p) => p.countAs === "impostor") &&
     live.filter((p) => p.countAs === "pack").length * 2 >= live.length,
 };
 export const jackal = {

@@ -404,7 +404,10 @@ export function perform(g, p, m) {
 export function award(g, expelled) {
   const live = g.alive(),
     pack = live.filter((q) => role(q).countAs === "pack");
-  const majority = pack.length && pack.length * 2 >= live.length;
+  const majority =
+    pack.some((p) => p.job === "jackal") &&
+    !live.some((p) => role(p).countAs === "impostor") &&
+    pack.length * 2 >= live.length;
   let finish = false;
   for (const p of g.all()) {
     if (g.earned.has(p.id)) continue;

@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   c.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[dict(x=x,y=y,id=i+1) for i,(x,y) in enumerate(points)]))
   p.wait_for_timeout(40)
  def enter(role):
-  p.goto(Path('../Orbit-011.html').resolve().as_uri())
+  p.goto(Path('../Orbit-012.html').resolve().as_uri())
   p.click('#solo');p.select_option('#practice',role);p.click('#submit');p.wait_for_timeout(450)
   assert not errors,errors
  def center(x,y):

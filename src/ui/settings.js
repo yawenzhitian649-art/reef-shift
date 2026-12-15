@@ -1,3 +1,4 @@
+import { badge } from "./icons.js";
 import { limits, thirdSlots } from "../roles/rules.js";
 import { schema } from "../core/options.js";
 import { factions, listRoles } from "../roles/registry.js";
@@ -90,7 +91,8 @@ export function settings(send) {
   const fields = roles.map((r, i) => {
     const group = document.createElement("fieldset");
     const title = document.createElement("legend");
-    title.textContent = r.icon + " " + r.name + "　" + r.id;
+    badge(title, r);
+    title.textContent = r.name + "　" + r.id;
     group.id = "entry-" + r.id;
     group.append(title);
     const info = document.createElement("small");

@@ -1,3 +1,4 @@
+import { badge } from "./icons.js";
 import { listRoles, lookup } from "../roles/registry.js";
 import { maps } from "../maps/approved.js";
 export function powers(hud, send, reset) {
@@ -21,7 +22,8 @@ export function powers(hud, send, reset) {
       cmd = { t: "power", turn: s.turn };
     const title = document.createElement("h2"),
       description = document.createElement("p");
-    title.textContent = role.icon + " " + role.skill;
+    badge(title, role);
+    title.textContent = role.skill;
     description.textContent = role.description;
     panel.replaceChildren(title, description);
     const choose = (key, label, rows) => {
@@ -120,9 +122,10 @@ export function powers(hud, send, reset) {
     const b = isMeet ? meeting : action,
       r = s.rules[listRoles().indexOf(role)];
     b.hidden = false;
+    badge(b, lookup(p.copy || s.job));
     b.disabled = p.disabled || (isMeet && (!r[9] || p.meeting >= r[12]));
     b.textContent =
-      role.icon +
+      "" +
       " " +
       (p.ready
         ? p.ready + "秒"

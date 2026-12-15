@@ -2209,3 +2209,23 @@ aside #start:disabled {
   max-width: 35%;
   overflow: auto;
 }
+.badged::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 34px;
+  height: 34px;
+  margin-right: 6px;
+  background: var(--badge) center/contain no-repeat;
+  pointer-events: none;
+}
+#pulse.badged::before {
+  display: block;
+  margin: auto;
+  width: 4.5vmin;
+  height: 4.5vmin;
+}
+#meetingPower.badged::before {
+  width: 25px;
+  height: 25px;
+}

@@ -102,7 +102,7 @@ export class Match {
     const third = !this.failure && award(this, expelled);
     const live = this.alive();
     const bad = live.filter((p) => roleOf(p).countAs === "impostor").length;
-    const hostile = live.some((p) => roleOf(p).countAs === "pack");
+    const hostile = live.some((p) => p.job === "jackal");
     const [n, total] = this.progress();
     const winner = this.failure
       ? "impostor"
@@ -110,7 +110,7 @@ export class Match {
         ? "third"
         : (total && n >= total) || (!bad && !hostile)
           ? "crew"
-          : bad && bad * 2 >= live.length
+          : !hostile && bad && bad * 2 >= live.length
             ? "impostor"
             : null;
     const context = {
