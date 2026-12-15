@@ -6,7 +6,7 @@ import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-009";
+export const version = "orbit-010";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -204,7 +204,12 @@ export class Room {
     if (m.t === "rules" && validRules(m.rules)) this.rules = m.rules;
     if (m.t === "speed" && [0.75, 1, 1.25, 1.5].includes(m.speed))
       this.speed = m.speed;
-    if (m.t === "start" && (this.solo || this.members.size >= 4)) {
+    if (
+      m.t === "start" &&
+      (this.solo ||
+        (this.members.size >= 4 &&
+          ![...this.members.values()].some((p) => p.offline)))
+    ) {
       this.playing = true;
       deal(this.members.values(), this.rules);
       this.members.forEach((q) => this.place(q));
@@ -261,7 +266,8 @@ export class Room {
       limit: this.limit,
       speed: this.speed,
       list: [...this.members.values()].map(
-        ({ id, name, color, x, y, face, steps, ride }) => ({
+        ({ id, name, color, x, y, face, steps, ride, offline }) => ({
+          offline: !!offline,
           lift: ride?.label === "移動床",
           id,
           name,

@@ -189,7 +189,7 @@ function attempt(host, code, events, prefix) {
   }
   return { send, drop, close, diagnostic: () => stage(links.get(0)) };
 }
-// Retry only before admission. Rejoining a running round would duplicate a seat.
+// Retry connection setup here. The session owns seat recovery after admission.
 export function transport(host, code, events, prefix = "reefshift-") {
   let current,
     settled = false,

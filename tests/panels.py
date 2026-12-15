@@ -7,10 +7,10 @@ with sync_playwright() as pw:
  p.set_default_timeout(15000)
  errors=[]
  p.on("pageerror",lambda e:errors.append(str(e)))
- p.goto(Path('../Orbit-009.html').resolve().as_uri())
+ p.goto(Path('../Orbit-010.html').resolve().as_uri())
  p.tap('#solo');p.select_option('#plan','2');p.tap('#submit')
  p.wait_for_timeout(550)
- Path('../review9/screens').mkdir(exist_ok=True)
+ Path('../review10/screens').mkdir(exist_ok=True)
  def tap(n):p.locator('#console .rack button').nth(n).tap()
  def pos(el):
   a=el.bounding_box();return a['x']+a['width']/2,a['y']+a['height']/2
@@ -22,7 +22,7 @@ with sync_playwright() as pw:
   if i==6:
    a=pos(p.locator('#console .rack button'));touch('Start',a);p.wait_for_timeout(1300)
   if i==0:tap(0);tap(3);tap(2)
-  p.screenshot(path='../review9/screens/%02d.png'%(i+1 if i<8 else i+2))
+  p.screenshot(path='../review10/screens/%02d.png'%(i+1 if i<8 else i+2))
   if i==0:
    for j in [7,4,1,6,5]:tap(j)
   if i==1:
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
   if i==5:tap(0)
   if i==6:p.wait_for_timeout(2550);touch('End')
   if i==7:
-   p.get_by_text('◆',exact=True).wait_for(timeout=6500);p.screenshot(path='../review9/screens/17.png');p.get_by_text('◆',exact=True).tap()
+   p.get_by_text('◆',exact=True).wait_for(timeout=6500);p.screenshot(path='../review10/screens/17.png');p.get_by_text('◆',exact=True).tap()
   if i>=8:
    for j in [[0,1,2,3],[],[3,0,2,1],[1,2,0],[0,1,2]][i-8]:tap(j)
   p.wait_for_selector('#console',state='hidden',timeout=4500)

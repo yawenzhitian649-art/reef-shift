@@ -2,6 +2,11 @@ import crew from "./crew.js";
 import impostor from "./impostor.js";
 import echo from "./echo.js";
 const roles = new Map();
+export const factions = {
+  crew: "クルー",
+  impostor: "インポスター",
+  third: "第三陣営",
+};
 export function register(role) {
   if (
     !role.id ||
@@ -17,6 +22,8 @@ export function register(role) {
   )
     throw Error("Invalid role");
   roles.set(role.id, {
+    recommended: [4, 15],
+    origin: "未分類",
     uses: 0,
     duration: 0,
     optional: !["crew", "impostor"].includes(role.id),

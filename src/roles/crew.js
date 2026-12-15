@@ -1,6 +1,7 @@
 export default {
   id: "crew",
   team: "crew",
+  origin: "基本",
   name: "クルー",
   description: "船内設備を維持する",
   button: null,

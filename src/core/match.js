@@ -348,7 +348,9 @@ export class Match {
         !field || this.stage()
           ? this.roster.map((q) => ({
               ...q,
-              disconnected: !this.room.members.has(q.id),
+              disconnected:
+                !this.room.members.has(q.id) ||
+                !!this.room.members.get(q.id)?.offline,
             }))
           : undefined,
       job: p.job,

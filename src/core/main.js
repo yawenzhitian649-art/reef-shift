@@ -112,6 +112,12 @@ function notice(s) {
   $("output").textContent = s;
   noticeEnd = performance.now() + 2800;
 }
+const waiting = document.createElement("dialog");
+waiting.id = "recovery";
+waiting.innerHTML = "<h2>通信を復旧中</h2><div></div><button>退出</button>";
+waiting.oncancel = (e) => e.preventDefault();
+waiting.querySelector("button").onclick = () => leave();
+document.body.append(waiting);
 const ops = document.createElement("button");
 ops.id = "ops";
 ops.hidden = true;
@@ -312,7 +318,7 @@ function receive(s, id) {
     o.target = p;
   }
   const signature =
-    s.list.map((p) => p.id + "-" + p.color).join() +
+    s.list.map((p) => p.id + "-" + p.color + "-" + !!p.offline).join() +
     "/" +
     s.speed +
     "/" +
@@ -335,10 +341,15 @@ function receive(s, id) {
       (host ? "航行設定　" : "航行先　") +
       choice.selectedOptions[0].textContent;
     start.hidden = !host || solo || s.playing;
-    start.disabled = s.list.length < 4;
-    start.textContent = start.disabled
-      ? "開始まであと " + (4 - s.list.length) + " 人"
-      : "ゲーム開始";
+    const absent = s.list.filter((q) => q.offline);
+    start.disabled = s.list.length < 4 || !!absent.length;
+    if (absent.length)
+      notice(absent.map((q) => q.name).join("、") + " の復帰待ち");
+    start.textContent = absent.length
+      ? "復帰待ち " + absent.length + "人"
+      : start.disabled
+        ? "開始まであと " + (4 - s.list.length) + " 人"
+        : "ゲーム開始";
     speed.value = String(s.speed);
     speed.disabled = !host || s.playing;
     const mine = s.list.find((q) => q.id === me);
@@ -362,7 +373,10 @@ function receive(s, id) {
         const el = document.createElement("span");
         el.style.color = colors[p.color];
         el.textContent =
-          (p.id === 0 ? "★ " : "● ") + p.name + (p.id === me ? "（自分）" : "");
+          (p.id === 0 ? "★ " : "● ") +
+          p.name +
+          (p.offline ? "（復帰待ち）" : "") +
+          (p.id === me ? "（自分）" : "");
         return el;
       }),
     );
@@ -400,6 +414,19 @@ form.onsubmit = $("#submit").onclick = (e) => {
         $("main").hidden = true;
         hud.hidden = false;
         $("#map").textContent = "地図";
+      },
+      wait(seconds) {
+        if (!seconds) {
+          waiting.close();
+          return;
+        }
+        if (!waiting.open) {
+          input.reset();
+          dismiss();
+          waiting.showModal();
+        }
+        waiting.querySelector("div").textContent =
+          "元の席に再接続しています　残り " + seconds + " 秒";
       },
       state: receive,
       fail: leave,

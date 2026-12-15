@@ -1,6 +1,7 @@
 export default {
   id: "impostor",
   team: "impostor",
+  origin: "基本",
   name: "インポスター",
   description: "船内に潜伏する",
   button: "キル",

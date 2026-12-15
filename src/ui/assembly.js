@@ -28,7 +28,7 @@ function nameplate(p) {
 }
 const clock = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
 const teamLabel = (t) =>
-  ({ crew: "クルー", impostor: "インポスター" })[t] || "特殊陣営";
+  ({ crew: "クルー", impostor: "インポスター" })[t] || "第三陣営";
 export function assembly(send, exit) {
   const panel = el("dialog", "");
   panel.id = "assembly";
@@ -156,7 +156,7 @@ export function assembly(send, exit) {
       a.discuss,
       a.voted,
       s.out,
-      s.list.map((p) => [p.id, p.out]),
+      s.list.map((p) => [p.id, p.out, p.offline]),
     ]);
     if (signature === key) return;
     signature = key;
@@ -191,7 +191,9 @@ export function assembly(send, exit) {
           "span",
           "stateTag",
           p.disconnected
-            ? "切断"
+            ? s.list.some((q) => q.id === p.id)
+              ? "復帰待ち"
+              : "切断"
             : dead
               ? "脱落"
               : voted

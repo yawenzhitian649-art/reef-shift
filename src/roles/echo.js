@@ -2,6 +2,8 @@ export default {
   id: "echo",
   name: "音響士",
   team: "crew",
+  origin: "オリジナル",
+  recommended: [6, 15],
   description: "音波で周囲を照らす",
   button: "◎",
   ability: "ソナー",

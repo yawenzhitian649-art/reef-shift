@@ -1,5 +1,5 @@
 import { schema } from "../core/options.js";
-import { listRoles } from "../roles/registry.js";
+import { factions, listRoles } from "../roles/registry.js";
 const $ = (s) => document.querySelector(s);
 export function settings(send) {
   const box = $("aside dialog"),
@@ -49,6 +49,15 @@ export function settings(send) {
     const title = document.createElement("legend");
     title.textContent = r.name + "　／　" + r.description;
     group.append(title);
+    const info = document.createElement("small");
+    info.className = "roleInfo";
+    info.textContent = [
+      factions[r.team] || r.team,
+      r.origin,
+      "推奨 " + r.recommended.join("～") + "人",
+      r.ability || "常時",
+    ].join("　／　");
+    group.append(info);
     $("#book").append(group);
     const labels = [
       "出現率 %",

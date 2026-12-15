@@ -2081,3 +2081,22 @@ aside #start:disabled {
 #assembly .wideVote:only-child {
   padding: 3vmin;
 }
+#recovery {
+  background: #172a40;
+  color: #d9fffa;
+  border: 4px solid #8bdccd;
+  padding: 28px;
+  border-radius: 20px;
+  text-align: center;
+}
+#recovery::backdrop {
+  background: #020918b0;
+}
+#recovery button {
+  margin-top: 20px;
+  min-height: 44px;
+}
+.roleInfo {
+  grid-column: 1/-1;
+  color: #a0ffdf;
+}

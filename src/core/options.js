@@ -1,5 +1,6 @@
 // Label, initial value, min, max, step. Boolean options are switches.
 export const schema = {
+  reconnect: ["再接続待機 秒（0で無効）", 15, 0, 120, 5],
   crewSight: ["クルーの視界 ×", 1, 0.5, 2, 0.25],
   badSight: ["インポスターの視界 ×", 1, 0.5, 2, 0.25],
   calls: ["緊急会議 回", 1, 0, 9, 1],
