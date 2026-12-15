@@ -6,7 +6,7 @@ import { maps, nearby } from "../maps/approved.js";
 import { defaults, validRules, deal } from "../roles/rules.js";
 import { spawn, move } from "../player/move.js";
 import { world } from "../maps/ship.js";
-export const version = "orbit-007r";
+export const version = "orbit-008";
 export const colors = [
   "#ff6656",
   "#40cef6",
@@ -35,6 +35,30 @@ export function validState(s) {
   if (
     s?.playing &&
     (!["field", "meeting", "end"].includes(s.phase) ||
+      (s.stage != null &&
+        !["launch", "role", "report", "emergency", "tally", "eject"].includes(
+          s.stage,
+        )) ||
+      ((s.stage || s.phase !== "field") &&
+        (!Array.isArray(s.roster) ||
+          s.roster.length > 15 ||
+          s.roster.some(
+            (q) =>
+              !Number.isInteger(q?.id) ||
+              !validName(q.name) ||
+              !colorOK(q.color),
+          ))) ||
+      (["report", "emergency"].includes(s.stage) && s.phase !== "meeting") ||
+      (["tally", "eject"].includes(s.stage) &&
+        (!Array.isArray(s.summary?.scores) ||
+          s.summary.scores.length > 16 ||
+          s.summary.scores.some(
+            (row) =>
+              !Array.isArray(row) ||
+              !Number.isInteger(row[1]) ||
+              row[1] < 0 ||
+              row[1] > 15,
+          ))) ||
       !Array.isArray(s.bodies) ||
       s.bodies.length > 15 ||
       s.bodies.some(
@@ -131,7 +155,7 @@ export class Room {
   }
   command(id, m, now = performance.now()) {
     const p = this.members.get(id);
-    if (!p || !m) return;
+    if (!p || !m || this.match?.stage(now)) return;
     if (
       m.t === "move" &&
       Number.isSafeInteger(m.seq) &&
@@ -200,7 +224,8 @@ export class Room {
   }
   tick(now, dt) {
     this.match?.tick(now);
-    if (this.match && this.match.phase !== "field") return;
+    if (this.match && (this.match.phase !== "field" || this.match.stage(now)))
+      return;
     this.members.forEach((p) => {
       if (this.match && p.vent >= 0) return;
       if (p.ride) {

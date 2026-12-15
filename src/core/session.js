@@ -8,6 +8,7 @@ export function session({ mode, code, name, limit, mapId }, ui) {
   if (room) {
     room.mapId = mapId ?? 0;
     room.solo = solo;
+    room.presentations = !solo;
     if (solo) room.command(0, { t: "start" });
   }
   let me = host ? 0 : null,

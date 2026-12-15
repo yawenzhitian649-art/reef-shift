@@ -101,12 +101,13 @@ export function settings(send) {
     for (const [k, el] of Object.entries(options)) {
       el.disabled = locked;
       if (el.type === "checkbox") el.checked = s.options[k];
-      else el.value = s.options[k];
+      else if (locked || document.activeElement !== el) el.value = s.options[k];
     }
     fields.forEach((row, i) =>
       row.forEach((el, j) => {
         if (j === 6) el.checked = !!s.rules[i][j];
-        else el.value = s.rules[i][j];
+        else if (locked || document.activeElement !== el)
+          el.value = s.rules[i][j];
         el.disabled =
           locked ||
           roles[i].id === "crew" ||

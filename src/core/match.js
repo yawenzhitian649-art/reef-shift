@@ -21,6 +21,14 @@ export class Match {
     this.bodies = [];
     this.now = now;
     this.turn = 0;
+    this.roster = this.all().map(({ id, name, color }) => ({
+      id,
+      name,
+      color,
+    }));
+    this.timeline = [];
+    this.play(["launch", 1450], ["role", 2650]);
+    this.nextMeeting += this.holdUntil - now;
     assign(this);
     for (const p of this.all()) {
       Object.assign(p, {
@@ -31,9 +39,18 @@ export class Match {
         uses: 0,
         effectUntil: 0,
         ride: null,
-        next: now + 5000,
+        next: this.holdUntil + 5000,
       });
     }
+  }
+  play(...stages) {
+    this.holdUntil = this.now;
+    this.timeline = this.room.presentations
+      ? stages.map(([kind, ms]) => ({ kind, end: (this.holdUntil += ms) }))
+      : [];
+  }
+  stage(now = this.now) {
+    return this.timeline.find((s) => s.end > now)?.kind || null;
   }
   all() {
     return [...this.room.members.values()];
@@ -85,6 +102,7 @@ export class Match {
       .filter((p) => lookup(p.job).wins(context, p))
       .map((p) => p.id);
     if (winner || winners.length) {
+      if (this.stage() !== "tally" && this.stage() !== "eject") this.play();
       this.phase = "end";
       this.result = {
         winner,
@@ -139,7 +157,9 @@ export class Match {
     clearFault(this);
     this.phase = "meeting";
     this.turn++;
-    this.voteAt = this.now + this.opt.discuss * 1000;
+    this.caller = p.id;
+    this.play([reason === "通報" ? "report" : "emergency", 1700]);
+    this.voteAt = this.holdUntil + this.opt.discuss * 1000;
     this.until = this.voteAt + this.opt.vote * 1000;
     this.reason = p.name + "　" + reason;
     this.votes = new Map();
@@ -175,17 +195,21 @@ export class Match {
         " を追放" +
         (this.opt.reveal ? "（" + lookup(q.job).name + "）" : "");
     }
+    const expelled = tie || id === -1 ? null : id;
+    this.play(["tally", 3150], ...(expelled === null ? [] : [["eject", 2500]]));
     this.summary = {
+      expelled,
+      turn: this.turn,
       msg,
       scores,
       ...(this.opt.anonymous ? {} : { ballots: [...this.votes] }),
     };
-    this.nextMeeting = this.now + this.opt.delay * 1000;
+    this.nextMeeting = this.holdUntil + this.opt.delay * 1000;
     this.phase = "field";
     this.bodies = [];
     for (let p of this.all()) {
       this.room.place(p);
-      p.next = this.now + 5000;
+      p.next = this.holdUntil + 5000;
       p.effectUntil = 0;
     }
     this.check();
@@ -203,6 +227,7 @@ export class Match {
   action(p, m, now) {
     this.now = now;
     expire(this);
+    if (this.stage()) return;
     if (this.phase === "end") {
       if (p.id === 0 && m.t === "return") {
         this.room.playing = false;
@@ -318,6 +343,14 @@ export class Match {
     }
     return {
       ...state,
+      stage: this.stage(),
+      roster:
+        !field || this.stage()
+          ? this.roster.map((q) => ({
+              ...q,
+              disconnected: !this.room.members.has(q.id),
+            }))
+          : undefined,
       job: p.job,
       phase: this.phase,
       turn: this.turn,
@@ -352,6 +385,7 @@ export class Match {
         this.phase === "meeting"
           ? {
               reason: this.reason,
+              caller: this.caller,
               chat: this.chat,
               voted: [...this.votes.keys()],
               discuss: this.now < this.voteAt,

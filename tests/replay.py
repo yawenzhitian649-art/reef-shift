@@ -1,12 +1,12 @@
 import subprocess,base64,json,os
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-root=Path('../review7')
+root=Path('../review8')
 subprocess.run(['esbuild','tests/replay.js','--bundle','--outfile=/tmp/replay.js'],check=True)
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('CHROME','/tmp/chromium'),args=['--no-sandbox'])
  p=b.new_page()
- p.goto(Path('../Orbit-007R.html').resolve().as_uri())
+ p.goto(Path('../Orbit-008.html').resolve().as_uri())
  p.add_script_tag(path='/tmp/replay.js')
  for i in range(3):
   data=json.loads((root/f'tests/track{i}.json').read_text())

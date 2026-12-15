@@ -5,7 +5,7 @@ import { Room } from "../src/core/room.js";
 import { move } from "../src/player/move.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const root = "../review7/tests/";
+const root = "../review8/tests/";
 fs.mkdirSync(root, { recursive: true });
 const previous = process.env.OLD ? (await import(process.env.OLD)).maps : null;
 const results = [];
@@ -111,7 +111,14 @@ for (const m of maps) {
     const a = [x - 45 * v, y - 45 * (1 - v)],
       b = [x + 45 * v, y + 45 * (1 - v)];
     assert(walk([a, b]) && walk([b, a]));
-    r.match = { tick() {}, phase: "field", fault: { id: 4, door: i } };
+    r.match = {
+      stage() {
+        return null;
+      },
+      tick() {},
+      phase: "field",
+      fault: { id: 4, door: i },
+    };
     assert(!walk([a, b]) && !walk([b, a]));
     r.match = null;
     assert(walk([a, b]) && walk([b, a]));

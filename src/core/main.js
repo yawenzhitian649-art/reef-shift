@@ -130,7 +130,15 @@ function openPanel(lab) {
 ops.onclick = () => openPanel(true);
 function pulse() {
   const p = actors.get(me);
-  if (!p || busy() || dialog.open || state.meeting || state.result) return;
+  if (
+    !p ||
+    busy() ||
+    state?.stage ||
+    dialog.open ||
+    state.meeting ||
+    state.result
+  )
+    return;
   if (map) {
     toggleMap();
     return;
@@ -178,7 +186,13 @@ const input = controls(
       for (const key of ["x", "y", "steps"]) p[key] = p.target[key];
     }
   },
-  () => map || busy() || dialog.open || state?.meeting || state?.result,
+  () =>
+    map ||
+    busy() ||
+    state?.stage ||
+    dialog.open ||
+    state?.meeting ||
+    state?.result,
 );
 function toggleMap() {
   map = !map;
@@ -219,7 +233,7 @@ function receive(s, id) {
     if (map) toggleMap();
     dialog.close();
     previous = "";
-    if (s.phase === "field" && s.summary)
+    if (s.phase === "field" && s.summary && !s.stage)
       notice(s.summary.msg + (s.summary.ballots ? "　設定で投票先を確認" : ""));
   }
   if (
@@ -250,7 +264,8 @@ function receive(s, id) {
     previous = "";
     if (s.playing) {
       dialog.close();
-      if (!solo) notice("配役　" + (lookup(s.job)?.name || "クルー"));
+      if (!solo && !s.stage)
+        notice("配役　" + (lookup(s.job)?.name || "クルー"));
     }
   }
   for (const [i, p] of actors)
@@ -359,7 +374,12 @@ form.onsubmit = $("#submit").onclick = (e) => {
       fail: leave,
       notice,
       read: () =>
-        map || busy() || dialog.open || state?.meeting || state?.result
+        map ||
+        busy() ||
+        state?.stage ||
+        dialog.open ||
+        state?.meeting ||
+        state?.result
           ? [0, 0]
           : input.read(),
     },

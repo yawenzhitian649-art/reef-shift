@@ -1,3 +1,4 @@
+import { thresholds } from "./thresholds.js";
 import { marks } from "./equipment.js";
 import { shade } from "./sight.js";
 import { lounge, clearLounge } from "./lounge.js";
@@ -134,6 +135,7 @@ function prepare(m) {
       h,
     );
   }
+  thresholds(b, m);
   // Foreground patches share the source pixels and independent collision coordinates.
   m.furniture = m.blocks.map(([l, t, r, d]) => {
     const tile = make(Math.ceil((r - l) * s), Math.ceil((d - t) * s));
