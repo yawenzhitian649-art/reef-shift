@@ -268,7 +268,7 @@ function receive(s, id) {
     !s.out &&
     !s.stage
   );
-  recruit.textContent = "◇ 勧誘　残り " + (s.recruitLeft || 0);
+  recruit.textContent = "勧誘　残り " + (s.recruitLeft || 0);
   if (!recruit.hidden) {
     const cap = s.rules[listRoles().findIndex((r) => r.id === s.job)][4];
     recruit.disabled = !!(s.wait || !s.recruitLeft || (cap && s.uses >= cap));
@@ -523,8 +523,12 @@ function frame(ms) {
       tint: colors[b.color],
     }));
     if (button.dataset.job !== p.role) {
-      badge(button, lookup(p.role));
+      badge(
+        button,
+        lookup(p.role).sabotage ? lookup("impostor") : lookup(p.role),
+      );
       button.dataset.job = p.role;
+      badge($("#tasks"), lookup(p.role));
     }
     button.hidden =
       !state.playing || !lookup(p.role).ability || state.out || state.vent >= 0;
@@ -556,9 +560,7 @@ function frame(ms) {
         : checks.map((s, i) => (done[i] ? "✓ " : "○ ") + s).join("\n");
       $("progress").value = done.filter(Boolean).length;
       const role = lookup(p.role);
-      button.innerText = map
-        ? "閉じる"
-        : role.button + "\n" + (wait ? wait + "秒" : role.ability);
+      button.innerText = map ? "閉じる" : wait ? wait + "秒" : role.ability;
       previous = signature;
     }
     if (state.phase) {

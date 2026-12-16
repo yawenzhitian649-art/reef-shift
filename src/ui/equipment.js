@@ -1,3 +1,4 @@
+import { upgraded } from "./interior13.js";
 import { devices, doors, inReach, gateName } from "../maps/equipment.js";
 import { jobs, available, faults, station } from "../tasks/catalog.js";
 export function marks(c, m, p, z, overview) {
@@ -5,11 +6,13 @@ export function marks(c, m, p, z, overview) {
   for (const i of p.targets || []) {
     const [x, y] = devices[m.id][i];
     if (!overview && !m.visible(p.x, p.y, x, y)) continue;
-    const close = inReach(m, p, i),
-      r = overview ? 13 / z : 32;
+    const detailed = upgraded(m) && !overview && [0, 1, 3, 7].includes(i),
+      close = inReach(m, p, i),
+      r = overview ? 13 / z : detailed ? 19 : 32;
     c.save();
     c.translate(x, y);
-    if (!overview) {
+    if (detailed) c.translate(37, 26);
+    else if (!overview) {
       c.fillStyle = "#606677";
       c.strokeStyle = "#17172a";
       c.lineWidth = 6;
@@ -38,6 +41,7 @@ export function marks(c, m, p, z, overview) {
       c.font = "bold 20px sans-serif";
       c.lineWidth = 5;
       c.fillStyle = "white";
+      if (detailed) c.translate(-37, -38);
       let label = jobs[i][0] + (close ? " ・ 使用" : "");
       c.strokeText(label, 0, -46);
       c.fillText(label, 0, -46);

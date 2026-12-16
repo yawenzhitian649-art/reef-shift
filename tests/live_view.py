@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,subprocess,base64,csv,json
 from playwright.sync_api import sync_playwright
-base=Path('../review12')
+base=Path('../review13')
 for folder in ['tests','films','screens']:(base/folder).mkdir(parents=True,exist_ok=True)
 def page(b,w=960,h=540,solo=True):
  p=b.new_page(has_touch=True,viewport=dict(width=w,height=h))

@@ -2229,3 +2229,38 @@ aside #start:disabled {
   width: 25px;
   height: 25px;
 }
+#tasks.badged::before {
+  float: left;
+  margin-right: 8px;
+  width: clamp(24px, 4vmin, 38px);
+  height: clamp(24px, 4vmin, 38px);
+}
+#tasks {
+  max-width: min(53vw, 480px);
+  overflow-wrap: anywhere;
+}
+#power:disabled,
+#assembly #meetingPower:disabled {
+  opacity: 1;
+  background: #344760;
+  color: #fff;
+  border-color: #899bb4;
+}
+#power,
+#meetingPower,
+#recruitAction {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#power.badged,
+#assembly #meetingPower.badged {
+  padding-inline: 10px;
+}
+#pulse.badged {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  padding: 0;
+}
+#pulse.badged::before {
+  margin: 0 auto 2px;
+}

@@ -27,6 +27,7 @@ const reset = () => ({
 });
 export function initPowers(g) {
   g.events = [];
+  g.succession = 0;
   g.traces = [];
   g.alarms = [];
   g.bites = [];
@@ -35,6 +36,7 @@ export function initPowers(g) {
   g.items = [...devices[g.map.id], ...g.map.locations].slice(0, 15);
   for (const p of g.all()) {
     p.power = reset();
+    p.rank = p.job === "sidekick" ? ++g.succession : 0;
     p.wave = null;
     p.shield = false;
     p.protectedUntil = 0;
@@ -53,6 +55,7 @@ export function replace(g, q, id) {
   g.helpers?.delete(q.id);
   Object.assign(q, {
     job: id,
+    rank: id === "sidekick" ? ++g.succession : 0,
     power: reset(),
     next: g.now + 5000,
     uses: 0,
@@ -402,6 +405,19 @@ export function perform(g, p, m) {
   if (meeting) g.tally();
 }
 export function award(g, expelled) {
+  if (g.opt.thirdPromotion && !g.alive().some((p) => p.job === "jackal")) {
+    const successor = g
+      .alive()
+      .filter((p) => p.job === "sidekick" && !g.earned.has(p.id))
+      .sort((a, b) => a.rank - b.rank || a.id - b.id)[0];
+    if (successor) {
+      replace(g, successor, "jackal");
+      successor.next = g.now + 1000 * g.rule(successor)[2];
+      successor.power.promotionReady = successor.next;
+      successor.power.message = "ジャッカルに昇格";
+      successor.power.display = g.now + 6000;
+    }
+  }
   const live = g.alive(),
     pack = live.filter((q) => role(q).countAs === "pack");
   const majority =

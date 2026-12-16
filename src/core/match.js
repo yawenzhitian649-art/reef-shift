@@ -253,7 +253,7 @@ export class Match {
     this.bodies = [];
     for (let p of this.all()) {
       this.room.place(p);
-      p.next = this.holdUntil + 5000;
+      p.next = Math.max(p.power.promotionReady || 0, this.holdUntil + 5000);
       p.effectUntil = 0;
     }
     this.check(expelled);

@@ -30,6 +30,13 @@ export function blocked(x, y, d = 0) {
       v = Math.abs(b - y);
     if (key === "seat" || key.startsWith("plant"))
       return u <= w + d && v <= h + d;
+    // Tucked-in seats project beyond the elliptical tabletop.
+    if (
+      v >= h * 0.56 - d &&
+      v <= h * 0.94 + d &&
+      Math.abs(u - w * 0.5) <= 0.2 * w + d
+    )
+      return true;
     return (u / (w + d)) ** 2 + (v / (h + d)) ** 2 <= 1;
   });
 }

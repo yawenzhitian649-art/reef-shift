@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { Room, version } from "../src/core/room.js";
 import { Seats } from "../src/core/seats.js";
-import { initPowers, eliminate, updatePowers } from "../src/roles/powers.js";
+import {
+  initPowers,
+  eliminate,
+  updatePowers,
+  replace,
+} from "../src/roles/powers.js";
 import { listRoles, lookup } from "../src/roles/registry.js";
 let r, g, p, q, a, s, key;
 function setup(job, other = "crew") {
@@ -138,7 +143,7 @@ for (const x of roles)
       ].join(","),
     );
   }
-fs.writeFileSync("../review12/Pairs-012.csv", "\ufeff" + rows.join("\r\n"));
+fs.writeFileSync("../review13/Pairs-013.csv", "\ufeff" + rows.join("\r\n"));
 console.log(
   rows.length - 1,
   "ordered pairs incl. self, host actions, recovery, meeting, vote, privacy PASS",
@@ -220,6 +225,7 @@ for (let imp = 0; imp < 4; imp++)
         ];
         if (cast.length > 8) continue;
         setup("crew");
+        g.opt.thirdPromotion = false;
         a.forEach((v, i) => {
           v.job = cast[i] || "crew";
           v.out = i >= cast.length;
@@ -303,4 +309,49 @@ s.expire(60000);
 assert.equal(g.result.winner, "third");
 console.log(
   "PASS sonar, visibility expiry, obsolete guess, stale swap, simultaneous four winners, critical fault, tasks, grace timeout",
+);
+setup("jackal");
+assert.equal(g.opt.thirdPromotion, true);
+replace(g, a[3], "sidekick");
+replace(g, a[1], "sidekick");
+replace(g, a[4], "jackal");
+g.recruited = 1;
+eliminate(g, p);
+g.check();
+assert.equal(a[3].job, "sidekick");
+eliminate(g, a[4]);
+g.check();
+assert.equal(a[3].job, "jackal");
+assert.equal(q.job, "sidekick");
+assert.equal(a[3].next, g.now + 25000);
+assert.equal(g.recruited, 1);
+assert.equal(a[3].uses, 0);
+send("ability", {}, 6100, 3);
+assert.equal(a[3].uses, 0);
+meet();
+votes(3);
+assert.equal(q.job, "jackal");
+setup("jackal", "sidekick");
+g.opt.thirdPromotion = false;
+eliminate(g, p);
+g.check();
+assert.equal(q.job, "sidekick");
+setup("sidekick", "jackal");
+s.lost(1, 6000);
+g.check();
+assert.equal(p.job, "sidekick");
+s.expire(65000);
+assert.equal(p.job, "jackal");
+setup("jackal", "sidekick");
+s.lost(1, 6000);
+eliminate(g, p);
+g.check();
+assert.equal(
+  s.admit(24, { t: "hello", name: "P1", resume: 1, key, v: version }, 6200).id,
+  1,
+);
+assert.equal(q.job, "jackal");
+assert.equal(r.view(1).wait, 25);
+console.log(
+  "PASS default on, succession order, multiple leaders, limit retention, cooldown, vote, disabled, grace, recovery",
 );

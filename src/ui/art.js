@@ -1,3 +1,4 @@
+import { interior, assetsReady, upgraded, grate } from "./interior13.js";
 import { pilot } from "./pilot.js";
 import { colors as suitColors } from "../core/room.js";
 import { thresholds } from "./thresholds.js";
@@ -162,7 +163,10 @@ function prepare(m) {
   }
   m.layer = b.canvas;
 }
-export const loaded = Promise.all(sheets.map((i) => i.decode())).then(() => {
+export const loaded = Promise.all([
+  assetsReady,
+  ...sheets.map((i) => i.decode()),
+]).then(() => {
   maps.forEach((m) => {
     prepare(m);
     installArt(m).catch((e) => console.error("仮背景を継続", e));
@@ -228,11 +232,14 @@ export function scene(c, m, actors, p, w, h, map, t) {
   }
   if (m.id === 0 && !m.fullArt) lounge(c, sheets[2]);
   else clearLounge();
-  if (m.id === 0 && !m.fullArt && location.hash !== "#before") pilot(c, m);
+  if (upgraded(m)) interior(c, m);
+  else if (m.id === 0 && !m.fullArt) pilot(c, m);
   if (map) {
     for (const [x, y, label] of p.power?.pins || [])
       text(c, label, x, y, 20 / z, "#ffe293");
-    for (const grate of m.grates) c.drawImage(...grate);
+    if (upgraded(m)) {
+      for (const [x, y] of m.vents) grate(c, x, y);
+    } else for (const old of m.grates) c.drawImage(...old);
     for (const r of m.rooms.slice(0, m.locations.length)) {
       const [x, y] = m.point(r[5], r[6]);
       const size = Math.min(20 / z, m.k * 9),
@@ -269,7 +276,8 @@ export function scene(c, m, actors, p, w, h, map, t) {
     m.visible(p.x, p.y, x, y);
   for (const [x, y] of m.vents)
     if (canSee(x, y))
-      c.drawImage(sheets[2], 605, 177, 61, 39, x - 34, y - 20, 68, 40);
+      if (upgraded(m)) grate(c, x, y);
+      else c.drawImage(sheets[2], 605, 177, 61, 39, x - 34, y - 20, 68, 40);
   for (const body of p.bodies || []) {
     c.save();
     c.translate(body.x, body.y);

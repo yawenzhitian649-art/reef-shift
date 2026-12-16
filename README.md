@@ -1,4 +1,6 @@
-# ORBIT SHIFT 012 開発版
+# ORBIT SHIFT 013 開発版
+
+[No.013 3室と昇格の検収](docs/No013.md)
 
 [No.012 勝利判定・競合試験・3室の試作](docs/No012.md)
 
@@ -10,7 +12,7 @@
 
 [会議・演出と経路録画の検収手順](docs/No008.md)
 
-No.012。練習はクルーが初期値。音響士を選ぶとソナーを試せる。設備・妨害・経路の確認版。通信は全員 orbit-012 を使用。4人で対戦するには全員が同じ開発版を開き、1人が「ルームを作成」でマップを選び、他の3人が6文字のコードで参加する。ロビーの設定から速度、役職の人数・出現率・能力を調整できる。4人以上でホストが開始。ボットは0人。ひとりで練習は対戦を伴わない。
+No.013。練習はクルーが初期値。音響士を選ぶとソナーを試せる。設備・妨害・経路の確認版。通信は全員 orbit-013 を使用。4人で対戦するには全員が同じ開発版を開き、1人が「ルームを作成」でマップを選び、他の3人が6文字のコードで参加する。ロビーの設定から速度、役職の人数・出現率・能力を調整できる。4人以上でホストが開始。ボットは0人。ひとりで練習は対戦を伴わない。
 
 - 移動は画面左半分をドラッグ、WASD、矢印キー。「使用」はSpaceにも対応。マップと設定は右上。
 - クルーは地図の番号とタスク欄を照合。端末が緑になったら「使用」。詳細は [確認手順](docs/No007R.md) を参照。
@@ -39,7 +41,7 @@ main 直下を GitHub Pages で配信。ビルド不要。Google Sitesでは「�
 - node tests/unit.js で入室・権限・移動・衝突・役職を検証。
 - Python Playwright と Chromium を用意。上記HTTPサーバーに加え、別端末ウィンドウで npx --package=peer@1.0.2 peerjs --port 9000 --path / と python tests/loopback.py を起動。python tests/browser.py で4人、環境変数 SIZE=15 で15人をテスト。CHROME で実行ファイル指定可。テスト時のみ仲介先とSTUNをループバックに差し替え、状態参照を追加する。テスト用サーバーは外部公開しない。
 - python tests/embed.py で埋め込みテスト。URL 環境変数で対象を指定可。
-- esbuild が利用可能なら python build.py で親フォルダに単体HTMLを生成（Orbit-012.html）。PeerJS 1.5.5 MIT、ライセンスは vendor/ を参照。
+- esbuild が利用可能なら python build.py で親フォルダに単体HTMLを生成（Orbit-013.html）。PeerJS 1.5.5 MIT、ライセンスは vendor/ を参照。
 
 追加検査は node tests/match.js、node tests/maps.js とビルド後の CHROME=/path/to/chromium python tests/screens.py。
 

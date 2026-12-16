@@ -45,5 +45,5 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   inputs+=['-i',str(base/'films'/(src+'.mp4'))] if src in ('Routes-1','Scenes') else ['-loop','1','-framerate','15','-i',str(base/'screens'/(src+'.png'))]
   chains.append(f'[{i}:v]'+(f'trim=duration={t},' if t else '')+f'setpts=PTS-STARTPTS,scale=1024:768:force_original_aspect_ratio=decrease,pad=1024:768:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=15,format=yuv420p[v{i}]')
  chains.append(''.join(f'[v{i}]' for i in range(7))+'concat=n=7:v=1:a=0[v]')
- subprocess.run(['ffmpeg','-y','-loglevel','error','-filter_complex_threads','2',*inputs,'-i',str(wav),'-filter_complex',';'.join(chains),'-map','[v]','-map','7:a','-c:v','libx264','-preset','veryfast','-threads','2','-crf','18','-c:a','aac','-b:a','160k','-movflags','+faststart','-shortest',str(base/'films'/'Orbit-012-Audio.mp4')],check=True)
+ subprocess.run(['ffmpeg','-y','-loglevel','error','-filter_complex_threads','2',*inputs,'-i',str(wav),'-filter_complex',';'.join(chains),'-map','[v]','-map','7:a','-c:v','libx264','-preset','veryfast','-threads','2','-crf','18','-c:a','aac','-b:a','160k','-movflags','+faststart','-shortest',str(base/'films'/'Orbit-013-Audio.mp4')],check=True)
  print('PASS')

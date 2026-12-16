@@ -59,5 +59,5 @@ export const sidekick = {
   slot: "conversion",
   icon: "◇",
   description:
-    "勧誘でのみ転向。一味の勝利を支援。キル・追加勧誘・自動昇格なし。",
+    "本体全滅時に加入順で1人昇格（設定可）。昇格前は攻撃・勧誘不可。",
 };
