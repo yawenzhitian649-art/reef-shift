@@ -53,7 +53,7 @@ with sync_playwright() as pw:
   p.set_viewport_size(dict(width=w,height=h))
   results.extend(js("inspectButtons()"))
   print(w,len(results),flush=True)
- with (base/'Buttons-014.csv').open('w',encoding='utf-8-sig') as f:
+ with (base/'Buttons-015.csv').open('w',encoding='utf-8-sig') as f:
   writer=csv.writer(f);writer.writerow(['画面幅','高さ','役職','要素','待機秒','幅','高さ','検査']);writer.writerows(results)
  bad=[x for x in results if x[-1]!='PASS']
  print('failures',len(bad),bad[:6],errors,flush=True)

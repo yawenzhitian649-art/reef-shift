@@ -57,7 +57,7 @@ export function marks(c, m, p, z, overview) {
     c.strokeStyle = "#06121e";
     c.lineWidth = 4;
     if (upgraded(m)) {
-      const span = [192, 192, 224, 224][i];
+      const span = (m.id ? [238, 238, 204, 204] : [192, 192, 224, 224])[i];
       if (closed) {
         c.save();
         c.rotate(Math.PI / 2);
@@ -83,8 +83,9 @@ export function marks(c, m, p, z, overview) {
     c.textAlign = "center";
     c.lineWidth = overview ? 4 / z : 5;
     let label = gateName(i).slice(-1) + (closed ? " 閉" : " 開");
-    c.strokeText(label, 0, -24);
-    c.fillText(label, 0, -24);
+    const dy = upgraded(m) && !overview ? -146 : -24;
+    c.strokeText(label, 0, dy);
+    c.fillText(label, 0, dy);
     c.restore();
   });
   c.restore();

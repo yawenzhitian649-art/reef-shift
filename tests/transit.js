@@ -5,7 +5,7 @@ import { Room } from "../src/core/room.js";
 import { move } from "../src/player/move.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const root = "../review14/tests/";
+const root = "../review15/tests/";
 fs.mkdirSync(root, { recursive: true });
 const previous = process.env.OLD ? (await import(process.env.OLD)).maps : null;
 const results = [];

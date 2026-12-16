@@ -2,13 +2,13 @@
 from pathlib import Path
 import os,subprocess,base64,csv,json
 from playwright.sync_api import sync_playwright
-base=Path('../review14')
+base=Path('../review15')
 for folder in ['tests','films','screens']:(base/folder).mkdir(parents=True,exist_ok=True)
 def page(b,w=960,h=540,solo=True):
  p=b.new_page(has_touch=True,viewport=dict(width=w,height=h))
  p.set_default_timeout(25000)
  errors=[]
- p.on('pageerror',lambda e:errors.append(str(e)))
+ p.on('pageerror',lambda e:errors.append(e.stack))
  def serve(route):
   path=route.request.url.split('?')[0].split('http://orbit.test/')[-1] or 'index.html'
   file=Path(path).resolve()

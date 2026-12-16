@@ -52,3 +52,55 @@ export const rooms = m.rooms.map(([, , , , name], i) => {
   });
   return { x, y, w, h, poly, name, items, code: "S0" + (i + 1) };
 });
+import { medium } from "./medium15.js";
+const mid = maps[1];
+export const cabins = mid.rooms.map(([, , , , name], i) => {
+  const [x, y, a, b] = mid.regions[i],
+    w = a - x,
+    h = b - y,
+    k = Math.min(136, w * 0.12, h * 0.12);
+  const items = medium[i].map(([key, u, v, w, h], j) => ({
+    key,
+    id: "M" + i + "-" + j,
+    p: [u, v],
+    w,
+    h,
+  }));
+  devices[1].forEach((p, j) => {
+    if (mid.roomAt(...p) === name)
+      items.push({
+        id: "T" + (j + 1),
+        key: [
+          "wiring",
+          "reader",
+          "pipe",
+          "work",
+          "info",
+          "antenna",
+          "reader",
+          "samples",
+        ][j],
+        p,
+        w: 96,
+        h: 82,
+      });
+  });
+  return {
+    name,
+    x,
+    y,
+    w,
+    h,
+    items,
+    poly: [
+      [x + k, y],
+      [a - k, y],
+      [a, y + k],
+      [a, b - k],
+      [a - k, b],
+      [x + k, b],
+      [x, b - k],
+      [x, y + k],
+    ],
+  };
+});

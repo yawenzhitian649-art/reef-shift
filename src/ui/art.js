@@ -1,3 +1,4 @@
+import { release } from "./tiles15.js";
 import { interior, assetsReady, upgraded, grate } from "./deck14.js";
 import { pilot } from "./pilot.js";
 import { colors as suitColors } from "../core/room.js";
@@ -102,7 +103,7 @@ function prepare(m) {
     s = src.width / 900;
   const a = make(Math.round(w * s), Math.round(h * s));
   a.drawImage(src, -x * s, -y * s);
-  m.original = a.canvas;
+
   const b = make(a.canvas.width, a.canvas.height);
   b.drawImage(a.canvas, 0, 0);
   b.scale(s, s);
@@ -198,7 +199,7 @@ export const loaded = Promise.all([
   ...sheets.map((i) => i.decode()),
 ]).then(() => {
   maps.forEach((m) => {
-    prepare(m);
+    if (m.id === 2) prepare(m);
     installArt(m).catch((e) => console.error("仮背景を継続", e));
   });
   for (const [id, x, y, w, h, clip] of [
@@ -240,13 +241,14 @@ function text(c, str, x, y, size) {
   c.fillText(str, x, y);
 }
 export function scene(c, m, actors, p, w, h, map, t) {
-  if (!m.layer) return;
+  if (!m.layer && !upgraded(m)) return;
   const z = map ? Math.min(w / m.w, h / m.h) * 0.96 : Math.min(w, h) / 900;
   c.translate(w / 2, h / 2);
   c.scale(z, z);
   c.translate(map ? -m.w / 2 : -p.x, map ? -m.h / 2 : 42 - p.y);
-  if (upgraded(m)) interior(c, m);
+  if (upgraded(m)) interior(c, m, p.x, p.y - 42, w / z, h / z, map);
   else {
+    release();
     c.drawImage(m.layer, 0, 0, m.w, m.h);
     {
       for (const patch of m.furniture) c.drawImage(...patch);
