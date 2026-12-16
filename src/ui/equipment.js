@@ -1,4 +1,4 @@
-import { upgraded } from "./interior13.js";
+import { upgraded, art } from "./deck14.js";
 import { devices, doors, inReach, gateName } from "../maps/equipment.js";
 import { jobs, available, faults, station } from "../tasks/catalog.js";
 export function marks(c, m, p, z, overview) {
@@ -6,7 +6,7 @@ export function marks(c, m, p, z, overview) {
   for (const i of p.targets || []) {
     const [x, y] = devices[m.id][i];
     if (!overview && !m.visible(p.x, p.y, x, y)) continue;
-    const detailed = upgraded(m) && !overview && [0, 1, 3, 7].includes(i),
+    const detailed = upgraded(m) && !overview,
       close = inReach(m, p, i),
       r = overview ? 13 / z : detailed ? 19 : 32;
     c.save();
@@ -56,12 +56,28 @@ export function marks(c, m, p, z, overview) {
     c.fillStyle = closed ? "#ff624d" : "#4ee3bf";
     c.strokeStyle = "#06121e";
     c.lineWidth = 4;
-    for (const a of [-1, 1]) {
-      const h = closed ? 120 : 23,
-        top = a < 0 ? -120 : 120 - h;
-      c.fillRect(-14, top, 28, h);
-      c.strokeRect(-14, top, 28, h);
-    }
+    if (upgraded(m)) {
+      const span = [192, 192, 224, 224][i];
+      if (closed) {
+        c.save();
+        c.rotate(Math.PI / 2);
+        c.drawImage(art.door, -span / 2, -45, span, 90);
+        c.restore();
+      }
+      for (const dir of [-1, 1]) {
+        c.drawImage(art["hall-wall"], -52, (dir * span) / 2 - 15, 104, 30);
+        c.shadowColor = c.fillStyle = closed ? "#ff5344" : "#60ffdf";
+        c.shadowBlur = 9;
+        c.fillRect(-25, (dir * span) / 2 - 3, 50, 6);
+        c.shadowBlur = 0;
+      }
+    } else
+      for (const a of [-1, 1]) {
+        const h = closed ? 120 : 23,
+          top = a < 0 ? -120 : 120 - h;
+        c.fillRect(-14, top, 28, h);
+        c.strokeRect(-14, top, 28, h);
+      }
     if (!v) c.rotate(-Math.PI / 2);
     c.font = "bold " + (overview ? 14 / z : 21) + "px sans-serif";
     c.textAlign = "center";

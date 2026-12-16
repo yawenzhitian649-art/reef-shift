@@ -17,7 +17,7 @@ const edges = outline.map(([x, y], i) => {
 export const onFloor = (x, y, d = 0) =>
   edges.every(([a, b, u, v]) => u * (y - b) - v * (x - a) >= d);
 export const fixtures = [
-  ["meeting", 2048, 1152, 228, 158],
+  ["meeting", 2048, 1152, 203, 148],
   ["west", 1690, 850, 190, 138],
   ["east", 2406, 850, 190, 138],
   ["seat", 2048, 580, 258, 52],

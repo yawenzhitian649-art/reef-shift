@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Room, version } from "../src/core/room.js";
-import { rooms } from "../src/maps/pilot.js";
+import { rooms } from "../src/maps/rooms14.js";
 import { devices, inReach, doors } from "../src/maps/equipment.js";
 import { maps } from "../src/maps/approved.js";
 import { jobs } from "../src/tasks/catalog.js";
@@ -50,7 +50,7 @@ for (const room of rooms)
       console.log("PASS", id, "range + completion");
     }
   }
-for (const door of [0, 1, 2]) {
+for (const door of doors[0].keys()) {
   const [x, y, v] = doors[0][door];
   Object.assign(p, { x: x - (v ? 55 : 0), y: y - (v ? 0 : 55) });
   Object.assign(q, { x: x + (v ? 55 : 0), y: y + (v ? 0 : 55) });
@@ -59,7 +59,7 @@ for (const door of [0, 1, 2]) {
   assert(!g.see(p, q));
   g.fault = null;
 }
-console.log("PASS open vs closed sight A B C");
+console.log("PASS open vs closed sight A B C D");
 for (const {
   id,
   p: [x, y],

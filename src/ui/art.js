@@ -1,4 +1,4 @@
-import { interior, assetsReady, upgraded, grate } from "./interior13.js";
+import { interior, assetsReady, upgraded, grate } from "./deck14.js";
 import { pilot } from "./pilot.js";
 import { colors as suitColors } from "../core/room.js";
 import { thresholds } from "./thresholds.js";
@@ -36,13 +36,34 @@ export function actor(c, p, color) {
     a.drawImage(sheets[3], x, y, 390, 445, 0, 0, 390, 445);
     let im = a.getImageData(0, 0, 390, 445),
       d = im.data;
-    if (p.color)
-      for (let i = 0; i < d.length; i += 4)
-        if (d[i] > d[i + 1] * 1.6 && d[i] > 45) {
-          let v = d[i] / 210;
-          for (let j = 0; j < 3; j++)
-            d[i + j] = parseInt(color.slice(1 + j * 2, 3 + j * 2), 16) * v;
-        }
+    for (let i = 0; i < d.length; i += 4)
+      if (d[i] > d[i + 1] * 1.6 && d[i] > 45) {
+        const x = ((i / 4) % 390) / 390,
+          y = Math.floor(i / 1560) / 445;
+        let v =
+          (d[i] / 210) *
+          (1.09 - 0.32 * y - 0.15 * x + 0.18 * Math.cos((x - 0.39) * 5));
+        for (let j = 0; j < 3; j++)
+          d[i + j] = parseInt(color.slice(1 + j * 2, 3 + j * 2), 16) * v;
+      }
+    // Limit glass reflections to original blue visor pixels. Alpha stays unchanged.
+    for (let i = 0; i < d.length; i += 4) {
+      const x = ((i / 4) % 390) / 390,
+        y = Math.floor(i / 1560) / 445;
+      if (
+        im.data[i + 2] > im.data[i] + 20 &&
+        y < 0.56 &&
+        x > 0.4 &&
+        d[i + 1] > 86
+      ) {
+        const l = (y - 0.2) / 0.34,
+          shine = Math.max(0, 1 - Math.abs(x + y * 0.58 - 0.84) * 22);
+        const gain = 0.66 + 0.48 * (1 - l) + shine * 0.32;
+        d[i] = d[i] * gain + shine * 23;
+        d[i + 1] = d[i + 1] * gain + 12;
+        d[i + 2] = d[i + 2] * gain + 25;
+      }
+    }
     a.putImageData(im, 0, 0);
     let top = 445,
       bottom = 0;
@@ -57,7 +78,16 @@ export function actor(c, p, color) {
   c.save();
   c.translate(p.x, p.y);
   c.scale(p.face, 1);
-  c.fillStyle = "#14121f66";
+  c.save();
+  c.translate(3, 0);
+  c.scale(1, 0.29);
+  const penumbra = c.createRadialGradient(0, 0, 5, 0, 0, 49);
+  penumbra.addColorStop(0, "#090e26c0");
+  penumbra.addColorStop(1, "#11193600");
+  c.fillStyle = penumbra;
+  c.fillRect(-50, -50, 100, 100);
+  c.restore();
+  c.fillStyle = "#0b132753";
   c.beginPath();
   c.ellipse(0, 0, 36, 8, 0, 0, 7);
   c.fill();
@@ -215,25 +245,27 @@ export function scene(c, m, actors, p, w, h, map, t) {
   c.translate(w / 2, h / 2);
   c.scale(z, z);
   c.translate(map ? -m.w / 2 : -p.x, map ? -m.h / 2 : 42 - p.y);
-  c.drawImage(m.layer, 0, 0, m.w, m.h);
-  {
-    for (const patch of m.furniture) c.drawImage(...patch);
-    if (m.platform) {
-      let rider = [...actors.values()].find((q) => q.lift);
-      const x = rider ? Math.max(463, Math.min(501, rider.x / m.k)) : 482;
-      c.drawImage(
-        m.platform.canvas,
-        (x - 35) * m.k,
-        206 * m.k,
-        70 * m.k,
-        35 * m.k,
-      );
-    }
-  }
-  if (m.id === 0 && !m.fullArt) lounge(c, sheets[2]);
-  else clearLounge();
   if (upgraded(m)) interior(c, m);
-  else if (m.id === 0 && !m.fullArt) pilot(c, m);
+  else {
+    c.drawImage(m.layer, 0, 0, m.w, m.h);
+    {
+      for (const patch of m.furniture) c.drawImage(...patch);
+      if (m.platform) {
+        let rider = [...actors.values()].find((q) => q.lift);
+        const x = rider ? Math.max(463, Math.min(501, rider.x / m.k)) : 482;
+        c.drawImage(
+          m.platform.canvas,
+          (x - 35) * m.k,
+          206 * m.k,
+          70 * m.k,
+          35 * m.k,
+        );
+      }
+    }
+    if (m.id === 0 && !m.fullArt) lounge(c, sheets[2]);
+    else clearLounge();
+    if (m.id === 0 && !m.fullArt) pilot(c, m);
+  }
   if (map) {
     for (const [x, y, label] of p.power?.pins || [])
       text(c, label, x, y, 20 / z, "#ffe293");

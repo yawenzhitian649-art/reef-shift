@@ -1,3 +1,4 @@
+import { hitboxes } from "./deck14.js";
 import { routes } from "./routes.js";
 // Coordinates on 900px-wide proof sheets. room = bounds, name, label centre.
 export const plans = [
@@ -13,15 +14,12 @@ export const plans = [
       [101, 247, 170, 281, "保管庫", 140, 269],
       [184, 197, 242, 258, "エンジン室", 213, 238],
     ],
-    blocks: [
-      [22, 131, 43, 159],
-      [55, 131, 68, 149],
-      [207, 133, 238, 150],
-      [22, 206, 63, 232],
-      [105, 248, 120, 271],
-      [142, 247, 167, 264],
-      [194, 209, 238, 231],
-    ],
+    blocks: hitboxes.map(([x, y, a, b]) => [
+      x / 16 + 8,
+      y / 16 + 82,
+      a / 16 + 8,
+      b / 16 + 82,
+    ]),
     vents: [
       [31, 169],
       [217, 122],
