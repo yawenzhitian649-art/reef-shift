@@ -5,17 +5,19 @@
     content="width=device-width, initial-scale=1"
   /><title>ORBIT SHIFT｜軌道船の人狼</title>
   <link rel="stylesheet" href="css/main.css?v=021" />
+  <link rel="stylesheet" href="css/ui/common.css" /><link rel="stylesheet" href="css/ui/title.css" />
   <canvas></canvas>
+    <button class="control16" id="skin">旧デザインへ</button>
+    <button class="audioOpen" id="titleSound"><span class="icon16" aria-hidden="true">♫</span> 音響</button>
   <main>
-    <button class="audioOpen" id="titleSound">♫ 音響</button>
-    <small>✦　軌道船の人狼　 /　015</small>
+    <small>✦　軌道船の人狼　 /　016</small>
     <h1>ORBIT<br /><em>SHIFT</em></h1>
     <section>
-      <button id="create">ルームを作成　＋</button
-      ><button id="join">コードで参加　→</button
-      ><button id="solo">ひとりで練習</button>
-    <button id="diagnose">通信テスト</button></section>
-    <form hidden>
+      <button class="control16" id="create">ルームを作成　＋</button
+      ><button class="control16" id="join">コードで参加　→</button
+      ><button class="control16" id="solo">ひとりで練習</button>
+    <button class="control16" id="diagnose">通信テスト</button></section>
+    <form class="panel16" hidden>
       <strong></strong
       ><label
         >名前<input
@@ -38,8 +40,8 @@
       ><small id="warning"
         >P2P通信では相手にIPアドレスが伝わる場合があります。知り合いと遊んでください。</small
       >
-      <select id="practice" aria-label="練習役職" hidden><option value="crew">クルー</option><option value="echo">音響士（ソナー）</option></select><select id="plan" aria-label="マップ選択"><option value="0">小型　4～6人</option><option value="1">中型　7～10人</option><option value="2">大型　11～15人</option></select><button id="submit">出発デッキへ　→</button
-      ><button type="button" id="back">戻る</button>
+      <select id="practice" aria-label="練習役職" hidden><option value="crew">クルー</option><option value="echo">音響士（ソナー）</option></select><select id="plan" aria-label="マップ選択"><option value="0">小型　4～6人</option><option value="1">中型　7～10人</option><option value="2">大型　11～15人</option></select><button class="control16" id="submit">出発デッキへ　→</button
+      ><button class="control16" type="button" id="back">戻る</button>
     </form>
     <p role="alert"></p>
   </main>
@@ -62,7 +64,7 @@
     <dialog id="config">
 <div class="fixedTop"><div class="cfgHead"><h2>船内設定</h2><span id="scope"></span><button id="log">通信記録</button><button id="exit">退出</button><button id="close">閉じる</button></div>
 <div id="settingTabs"><button data-page="general">ゲーム</button><button data-page="book">役職・能力</button><button data-page="crewTab">乗員</button></div></div>
-<div id="general"><button class="audioOpen">♫ 音響設定</button><div class="line"><select id="choice" aria-label="ホストのマップ選択"></select><label>移動速度 × <select id="speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label></div><div id="options"></div><small>キル設定・人数は「役職・能力」で変更できます。</small></div>
+<div id="general"><button class="audioOpen"><span class="icon16" aria-hidden="true">♫</span> 音響設定</button><div class="line"><select id="choice" aria-label="ホストのマップ選択"></select><label>移動速度 × <select id="speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label></div><div id="options"></div><small>キル設定・人数は「役職・能力」で変更できます。</small></div>
 <div id="book" hidden><h3>役職図鑑　／　1人1役</h3><small>クルー・インポスター・第三陣営　推奨人数は目安です。</small><br><small>インポスター人数は特殊役職を含む総枠。過半数で開始すると勝利条件をすぐに満たす場合があります。</small></div>
 <div id="crewTab" hidden><div class="fitting"><canvas id="suitPreview" width="200" height="210"></canvas><b id="suitName"></b></div><h3>宇宙服の色</h3><div id="palette"></div><h3>乗員</h3><div id="names"></div></div>
 <details id="lastVote" hidden><summary>前回の投票結果</summary><pre></pre></details>

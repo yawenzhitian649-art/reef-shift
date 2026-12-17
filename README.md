@@ -1,4 +1,4 @@
-# ORBIT SHIFT 015 開発版
+# ORBIT SHIFT 016-R 開発版
 
 [No.015 中型・小型美術と動作検証](docs/No015.md)　[描画性能](docs/Performance-015.md)
 
@@ -45,7 +45,7 @@ main 直下を GitHub Pages で配信。ビルド不要。Google Sitesでは「�
 - node tests/unit.js で入室・権限・移動・衝突・役職を検証。
 - Python Playwright と Chromium を用意。上記HTTPサーバーに加え、別端末ウィンドウで npx --package=peer@1.0.2 peerjs --port 9000 --path / と python tests/loopback.py を起動。python tests/browser.py で4人、環境変数 SIZE=15 で15人をテスト。CHROME で実行ファイル指定可。テスト時のみ仲介先とSTUNをループバックに差し替え、状態参照を追加する。テスト用サーバーは外部公開しない。
 - python tests/embed.py で埋め込みテスト。URL 環境変数で対象を指定可。
-- esbuild が利用可能なら python build.py で親フォルダに単体HTMLを生成（Orbit-015.html）。PeerJS 1.5.5 MIT、ライセンスは vendor/ を参照。
+- esbuild が利用可能なら python build.py で親フォルダに単体HTMLを生成（Orbit-016-R.html）。PeerJS 1.5.5 MIT、ライセンスは vendor/ を参照。
 
 追加検査は node tests/match.js、node tests/maps.js とビルド後の CHROME=/path/to/chromium python tests/screens.py。
 

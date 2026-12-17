@@ -1,3 +1,6 @@
+import { titleBackdrop, initializeTheme } from "./theme.js";
+initializeTheme();
+import { nameplates } from "./nameplates.js";
 import { actor, scene } from "./art.js";
 import { maps } from "../maps/approved.js";
 import { world } from "../maps/ship.js";
@@ -63,6 +66,7 @@ function space(w, h, t) {
   c.globalAlpha = 1;
 }
 function title(w, h, t) {
+  if (titleBackdrop(c, w, h, t)) return;
   const u = Math.min(w / 1000, h / 620);
   c.save();
   c.translate(w * 0.73, h * 0.46);
@@ -245,6 +249,6 @@ export function draw(t, actors, me, playing, map, mapId) {
     }
     oval(p.x, p.y + 19, 28, 9, p === self ? "#89ffee90" : "#0c102799");
     actor(c, { ...p, y: p.y + 20 }, colors[p.color]);
-    label(p.name, p.x, p.y - 78, 16, p === self ? "#ffe36a" : "white");
   }
+  if (!map) nameplates(c, [...actors.values()], self, 18, 85);
 }

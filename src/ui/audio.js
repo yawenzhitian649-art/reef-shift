@@ -1,6 +1,7 @@
+import { theme, classic } from "./theme.js";
 // ORBIT SHIFT / all pitches, scores and envelopes composed for this project.
 const cues = {
-  tap: [760, 1150],
+  get tap() { return classic() ? [760, 1150] : theme.tap; },
   step: [108, 68],
   task: [430, 645],
   done: [523, 659, 784, 1047],

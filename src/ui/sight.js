@@ -1,16 +1,11 @@
+import { floorRuns } from "../maps/floorRuns.js";
 import { doors } from "../maps/equipment.js";
 const cell = 4;
 function raster(m) {
   const stride = Math.ceil(m.w / cell),
     data = new Uint8Array(stride * Math.ceil(m.h / cell));
-  for (const [i, [x, y, a, b]] of m.regions.entries()) {
-    const l = Math.ceil(x / cell),
-      r = Math.floor(a / cell);
-    for (let j = Math.ceil(y / cell); j <= b / cell; j++) {
-      for (let k = l; k <= r; k++)
-        if (m.floor(k * cell, j * cell)) data[j * stride + k] = 1;
-    }
-  }
+  const runs = floorRuns[m.id];
+  for (let i=0; i<runs.length; i+=2) data.fill(1, runs[i], runs[i+1]);
   return (x, y) =>
     x >= 0 &&
     x < m.w &&

@@ -1,5 +1,17 @@
 import { tiles } from "./tiles15.js";
-import { rooms, cabins } from "../maps/rooms14.js";
+import { rooms, cabins, decks } from "../maps/rooms14.js";
+const largeKeys =
+  "bunk locker council helm vista oxygen fruit sprouts hoist jet shuttle ladder cctv drones coils capsule crew".split(
+    " ",
+  );
+const floors =
+  "power freight turbine lounge hall lounge freight radio radio power clinic power freight clinic radio".split(
+    " ",
+  );
+const lamps =
+  "ffcf42 f79236 ff6436 ffd76b 9c97ff db626d ffaa31 60ecbe 5baaff 9576fc 5edbd8 61ed8f 97ff54 c082ff ff8094"
+    .split(" ")
+    .map((x) => "#" + x);
 const fresh =
   "call work arm lab dna watch chart scanner jack blue drums gauges rotor chill loom sill info".split(
     " ",
@@ -69,6 +81,7 @@ export const assetsReady = Promise.all(
   [
     ...new Set([
       ...Object.values(sprites),
+      ...largeKeys,
       ...extra,
       ...fresh,
       "vent",
@@ -77,11 +90,13 @@ export const assetsReady = Promise.all(
     ]),
   ].map((name) => {
     const path =
-        (fresh.includes(name)
-          ? "assets/deck15/"
-          : extra.includes(name.replace("-wall", ""))
-            ? "assets/deck14/"
-            : "assets/pilot13/") +
+        (largeKeys.includes(name)
+          ? "assets/deck16/"
+          : fresh.includes(name)
+            ? "assets/deck15/"
+            : extra.includes(name.replace("-wall", ""))
+              ? "assets/deck14/"
+              : "assets/pilot13/") +
         name +
         ".webp",
       i = (art[name] = new Image());
@@ -89,7 +104,7 @@ export const assetsReady = Promise.all(
     return i.decode();
   }),
 );
-export const upgraded = (m) => m.id < 2 && !m.fullArt;
+export const upgraded = (m) => m.id <= 2 && !m.fullArt;
 export function grate(c, x, y) {
   c.drawImage(art.vent, x - 50, y - 28, 100, 56);
 }
@@ -191,15 +206,15 @@ function paint(g, m, hit) {
   g.fillStyle = "#090f1d";
   g.fillRect(-512, -512, m.w + 1024, m.h + 1024);
   corridor(g, m, hit);
-  (m.id ? cabins : rooms).forEach((r, i) => {
+  [rooms, cabins, decks][m.id].forEach((r, i) => {
     if (!hit(r.x, r.y, r.x + r.w, r.y + r.h)) return;
-    const f = m.id ? surfaces[i] : finishes[i],
+    const f = [finishes, surfaces, floors][m.id][i],
       path = new Path2D("M" + r.poly.map((t) => t.join(",")).join("L") + "Z");
     g.save();
     g.clip(path);
     g.fillStyle = tile(g, f);
     g.fill(path);
-    if (i === 0 || i === 4) {
+    if (m.id !== 2 && (i === 0 || i === 4)) {
       g.fillStyle = i === 0 ? "#e3d9c998" : "#75685550";
       g.fill(path);
     }
@@ -223,9 +238,12 @@ function paint(g, m, hit) {
     );
 
     const { x, y, w, h } = r,
-      col = m.id
-        ? hues[i]
-        : [hues[0], hues[3], hues[8], hues[5], hues[6], hues[7]][i];
+      col =
+        m.id === 2
+          ? lamps[i]
+          : m.id
+            ? hues[i]
+            : [hues[0], hues[3], hues[8], hues[5], hues[6], hues[7]][i];
     if (m.id) {
       g.fillStyle = col + "31";
       g.fill(path);
@@ -247,11 +265,11 @@ function paint(g, m, hit) {
     g.font = "bold 31px sans-serif";
     g.fillStyle = col + "bb";
     g.fillText(
-      (m.id ? "M" : "S") + " / " + String(i + 1).padStart(2, "0"),
+      ["S", "M", "L"][m.id] + " / " + String(i + 1).padStart(2, "0"),
       x + 69,
       y + h - 58,
     );
-    if (m.id && i === 9) {
+    if (m.id === 1 && i === 9) {
       for (const v of [y + 242, y + h - 235]) {
         g.drawImage(art.sill, x + 64, v, w - 128, 46);
         for (const u of [x + 48, x + w - 59]) {
@@ -269,39 +287,35 @@ function paint(g, m, hit) {
         g.stroke();
       }
     }
-    if ((!m.id && i === 3) || (m.id && [1, 5, 7].includes(i)))
+    if ((!m.id && i === 3) || (m.id === 1 && [1, 5, 7].includes(i)))
       g.drawImage(art.loom, x + w - 290, y + 5, 170, 58);
     if (!m.id && i === 3) g.drawImage(art.gauges, x + 188, y + 5, 143, 66);
     if (!m.id && i === 5) g.drawImage(art.chill, x + 145, y + 6, 260, 94);
-    // Draw the threshold on the room side of each walkable transition
-    for (const [u, v, d, e] of [
-      [x, y, 1, 0],
-      [x + w, y, 0, 1],
-      [x + w, y + h, -1, 0],
-      [x, y + h, 0, -1],
-    ]) {
-      let start = null,
-        limit = d ? w : h;
-      for (let n = 12; n <= limit + 5; n += 4) {
-        let a = u + n * d,
-          b = v + n * e,
-          open =
-            n < limit - 10 &&
-            m.floor(a + e * 9, b - d * 9) &&
-            m.floor(a - e * 28, b + d * 28);
-        if (open && start === null) start = n;
-        if (!open && start !== null) {
-          if (n - start > 74) {
-            g.save();
-            g.translate(u + start * d, v + start * e);
-            g.rotate(Math.atan2(e, d));
-            g.drawImage(art.sill, 0, -3, n - start, 30);
-            g.restore();
-          }
-          start = null;
-        }
+    if (m.id === 1 && [1, 2, 3, 4, 5, 7, 8].includes(i)) {
+      g.fillStyle = col + "b0";
+      g.fillRect(x + w * 0.27, y + h - 36, w * 0.46, 5);
+      g.drawImage(art["hall-wall"], x + w * 0.35, y + h - 26, w * 0.3, 25);
+    }
+    if (m.id === 1 && [0, 6].includes(i))
+      g.drawImage(art.loom, x + w - 257, y + 6, 146, 48);
+    if (m.id === 2) {
+      g.fillStyle = col + "ad";
+      for (let j = 0; j < 6; j++)
+        g.fillRect(x + w - 218 + j * 19, y + h - 47, 12, 6);
+      if ([0, 1, 2, 6, 11].includes(i))
+        g.drawImage(art.loom, x + w * 0.4, y + 6, 200, 48);
+      if ([4, 7, 9, 10, 13].includes(i))
+        g.drawImage(art.info, x + w * 0.35, y + 4, w * 0.3, 45);
+      if ([2, 6, 9].includes(i)) {
+        g.strokeStyle = col + "6c";
+        g.lineWidth = 4;
+        g.setLineDash([28, 13]);
+        g.strokeRect(x + 95, y + 102, w - 190, h - 203);
+        g.setLineDash([]);
       }
     }
+    // Draw the threshold on the room side of each walkable transition
+    sills(g, m, r, x, y, w, h);
     for (const {
       id,
       key,
@@ -330,4 +344,71 @@ function paint(g, m, hit) {
     }
     g.restore();
   });
+}
+export function transfers(c, m, actors) {
+  if (m.id !== 2) return;
+  for (const [i, pair] of m.links.entries()) {
+    if (i < 3) {
+      for (const [x, y] of pair)
+        c.drawImage(art.ladder, x - 58, y - 45, 116, 90);
+      continue;
+    }
+    const [[left, y], [right]] = pair;
+    c.save();
+    for (const dy of [-36, 36]) {
+      c.fillStyle = "#42536b";
+      c.fillRect(left, y + dy - 5, right - left, 10);
+      c.fillStyle = "#8ae7fc";
+      c.fillRect(left, y + dy - 1, right - left, 2);
+    }
+    for (const x of [left, right])
+      c.drawImage(art.sill, x - 54, y - 20, 108, 40);
+    const rider = Array.from(actors.values()).find((q) => q.lift);
+    const u = rider
+      ? Math.max(left, Math.min(right, rider.x))
+      : (left + right) * 0.5;
+    c.drawImage(art.shuttle, u - 99, y - 54, 198, 108);
+    c.restore();
+  }
+}
+
+// Doorway runs are static across tiles. Reuse the geometry, never cache door state.
+const openings = new WeakMap();
+function sills(g, m, room, x, y, w, h) {
+  let cuts = openings.get(room);
+  if (!cuts) {
+    cuts = [];
+    for (const [u, v, d, e] of [
+      [x, y, 1, 0],
+      [x + w, y, 0, 1],
+      [x + w, y + h, -1, 0],
+      [x, y + h, 0, -1],
+    ]) {
+      let start = null,
+        limit = d ? w : h;
+      for (let n = 12; n <= limit + 5; n += 4) {
+        let a = u + n * d,
+          b = v + n * e,
+          open =
+            n < limit - 10 &&
+            m.floor(a + e * 9, b - d * 9) &&
+            m.floor(a - e * 28, b + d * 28);
+        if (open && start === null) start = n;
+        if (!open && start !== null) {
+          if (n - start > 74) {
+            cuts.push([u + start * d, v + start * e, Math.atan2(e, d), n - start]);
+          }
+          start = null;
+        }
+      }
+    }
+    openings.set(room, cuts);
+  }
+  for (const [u,v,angle,length] of cuts) {
+    g.save();
+    g.translate(u,v);
+    g.rotate(angle);
+    g.drawImage(art.sill, 0, -3, length, 30);
+    g.restore();
+  }
 }

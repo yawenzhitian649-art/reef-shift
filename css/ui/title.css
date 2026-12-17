@@ -1,0 +1,64 @@
+#skin {
+  position: fixed;
+  right: 14px;
+  top: 73px;
+  width: auto;
+  padding: 9px 13px;
+  font-size: 14px;
+  z-index: 3;
+}
+[data-skin="terminal"] main em {
+  color: var(--ui-accent);
+}
+[data-skin="terminal"] main h1 {
+  font-family: Arial, sans-serif;
+  text-shadow:
+    0 6px #263e5d,
+    0 10px #041021;
+}
+[data-skin="terminal"] main section button {
+  font-size: clamp(16px, 2.7vh, 23px);
+  text-align: left;
+  padding-left: 20px;
+}
+[data-skin="terminal"] main section button::after {
+  content: "›";
+  float: right;
+}
+[data-skin="terminal"] main :is(#create, #submit) {
+  color: #04222a;
+  text-shadow: none;
+  background: linear-gradient(#adffe1, #31d5b9 55%, #16af9f 56%, #2ed7b3);
+  box-shadow:
+    inset 0 3px #fff8,
+    inset 0 -5px #08736d,
+    0 0 14px #28fff645;
+}
+[data-skin="terminal"] main select {
+  appearance: none;
+  background: #0b2033
+    linear-gradient(45deg, transparent 50%, var(--ui-accent) 51%) right 15px
+    center/12px 12px no-repeat;
+}
+[data-skin="terminal"] main:has(form:not([hidden])) h1 {
+  display: none;
+}
+body:has(main[hidden]) :is(#skin, #titleSound) {
+  display: none;
+}
+@media (max-width: 650px) {
+  main {
+    top: 60px;
+    transform: none;
+    max-height: calc(100% - 70px);
+  }
+  #skin,
+  #titleSound {
+    top: 6px;
+    padding: 6px;
+    min-height: 44px;
+  }
+  #skin {
+    right: 110px;
+  }
+}

@@ -1,5 +1,13 @@
+import { nameplates } from "./nameplates.js";
 import { release } from "./tiles15.js";
-import { interior, assetsReady, upgraded, grate } from "./deck14.js";
+import {
+  interior,
+  art,
+  transfers,
+  assetsReady,
+  upgraded,
+  grate,
+} from "./deck14.js";
 import { pilot } from "./pilot.js";
 import { colors as suitColors } from "../core/room.js";
 import { thresholds } from "./thresholds.js";
@@ -27,6 +35,25 @@ const make = (w, h) => {
 };
 const cache = new Map();
 export function actor(c, p, color) {
+  const ci = suitColors.indexOf(color);
+  if (ci >= 0 && art.crew?.naturalWidth && art.crew.complete) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.scale(p.face, 1);
+    c.drawImage(
+      art.crew,
+      ci * 224,
+      (p.moving ? Math.floor(p.steps / 24) % 4 : 0) * 224,
+      224,
+      224,
+      -56,
+      -96,
+      112,
+      112,
+    );
+    c.restore();
+    return;
+  }
   const frame = p.moving ? [1, 3, 2, 0][Math.floor(p.steps / 24) % 4] : 0,
     id = color + frame;
   if (!sheets[3].naturalWidth) return;
@@ -199,7 +226,7 @@ export const loaded = Promise.all([
   ...sheets.map((i) => i.decode()),
 ]).then(() => {
   maps.forEach((m) => {
-    if (m.id === 2) prepare(m);
+    if (!upgraded(m)) prepare(m);
     installArt(m).catch((e) => console.error("仮背景を継続", e));
   });
   for (const [id, x, y, w, h, clip] of [
@@ -246,8 +273,10 @@ export function scene(c, m, actors, p, w, h, map, t) {
   c.translate(w / 2, h / 2);
   c.scale(z, z);
   c.translate(map ? -m.w / 2 : -p.x, map ? -m.h / 2 : 42 - p.y);
-  if (upgraded(m)) interior(c, m, p.x, p.y - 42, w / z, h / z, map);
-  else {
+  if (upgraded(m)) {
+    interior(c, m, p.x, p.y - 42, w / z, h / z, map);
+    transfers(c, m, actors);
+  } else {
     release();
     c.drawImage(m.layer, 0, 0, m.w, m.h);
     {
@@ -304,7 +333,7 @@ export function scene(c, m, actors, p, w, h, map, t) {
     c.stroke();
     return;
   }
-  marks(c, m, p, z, false);
+  const reserved = marks(c, m, p, z, false);
   const canSee = (x, y) =>
     Math.hypot(x - p.x, y - p.y) < (p.vision || 810) &&
     m.visible(p.x, p.y, x, y);
@@ -339,14 +368,16 @@ export function scene(c, m, actors, p, w, h, map, t) {
     text(c, q.name, q.x, q.y - 101, 26);
   }
   shade(c, m, p);
+  const seen = [];
   for (let q of [...actors.values()].sort((a, b) => a.y - b.y))
     if (q === p || (!q.target.hidden && canSee(q.x, q.y))) {
       c.save();
       if (q.ghost) c.globalAlpha = 0.55;
       actor(c, q, q.tint);
-      text(c, q.name, q.x, q.y - 101, 26);
+      seen.push(q);
       c.restore();
     }
+  nameplates(c, seen, p, 26, 110, reserved);
   let g = c.createRadialGradient(
     p.x,
     p.y,

@@ -2,6 +2,7 @@ import { upgraded, art } from "./deck14.js";
 import { devices, doors, inReach, gateName } from "../maps/equipment.js";
 import { jobs, available, faults, station } from "../tasks/catalog.js";
 export function marks(c, m, p, z, overview) {
+  const reserved = [];
   c.save();
   for (const i of p.targets || []) {
     const [x, y] = devices[m.id][i];
@@ -43,6 +44,8 @@ export function marks(c, m, p, z, overview) {
       c.fillStyle = "white";
       if (detailed) c.translate(-37, -38);
       let label = jobs[i][0] + (close ? " ・ 使用" : "");
+      const w = c.measureText(label).width + 12;
+      reserved.push({ x: x - w / 2, y: y - (detailed ? 83 : 71), w, h: 34 });
       c.strokeText(label, 0, -46);
       c.fillText(label, 0, -46);
     }
@@ -57,7 +60,13 @@ export function marks(c, m, p, z, overview) {
     c.strokeStyle = "#06121e";
     c.lineWidth = 4;
     if (upgraded(m)) {
-      const span = (m.id ? [238, 238, 204, 204] : [192, 192, 224, 224])[i];
+      const span = (
+        m.id === 2
+          ? [108, 180, 180, 126]
+          : m.id
+            ? [238, 238, 204, 204]
+            : [192, 192, 224, 224]
+      )[i];
       if (closed) {
         c.save();
         c.rotate(Math.PI / 2);
@@ -84,11 +93,13 @@ export function marks(c, m, p, z, overview) {
     c.lineWidth = overview ? 4 / z : 5;
     let label = gateName(i).slice(-1) + (closed ? " 閉" : " 開");
     const dy = upgraded(m) && !overview ? -146 : -24;
+    if (!overview) reserved.push({ x: x - 44, y: y + dy - 25, w: 88, h: 34 });
     c.strokeText(label, 0, dy);
     c.fillText(label, 0, dy);
     c.restore();
   });
   c.restore();
+  return reserved;
 }
 export function faultMap(box, m, s, choose, demo) {
   const board = document.createElement("div");
