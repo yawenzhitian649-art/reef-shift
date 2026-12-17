@@ -6,6 +6,15 @@ export const theme = {
   ink: "#050c16",
   unit: "16px",
   press: "105ms",
+  warn: "#ff7674",
+  done: "#70ffaf",
+  active: "#ffda66",
+  glass: "#061928ed",
+  hudSize: "clamp(13px,1.95vmin,17px)",
+  blink: "1150ms",
+  complete: 750,
+  openLog: [490, 690, 880],
+  foldLog: [810, 570, 420],
   tap: [670, 980],
 };
 export const classic = () =>

@@ -5,6 +5,7 @@ const side = 512,
   pool = new Map();
 let active, preview;
 export function release() {
+  generation++;
   for (const t of pool.values()) t.width = 0;
   pool.clear();
   if (preview) preview.width = 0;
@@ -68,6 +69,10 @@ export function tiles(c, m, x, y, w, h, overview, paint) {
     pool.set(key, a);
     return a;
   };
+  if (!c) {
+    get(Math.floor(x / side), Math.floor(y / side));
+    return;
+  }
   const low = (n, d) => Math.max(0, Math.floor((n - d / 2) / side)),
     high = (n, d, cap) => Math.ceil(Math.min(cap, n + d / 2) / side);
   const L = low(x, w),
@@ -87,15 +92,34 @@ export function tiles(c, m, x, y, w, h, overview, paint) {
         side,
         side,
       );
-  // Warm a single neighbouring strip near a crossing, only within spare capacity.
-  if ((R - L) * (B - T) < limit) {
-    const col =
-      x - w / 2 - L * side < 48 ? L - 1 : R * side - x - w / 2 < 48 ? R : -1;
-    if (col >= 0 && col * side < m.w)
-      for (let j = T; j < B; j++)
-        if (!pool.has(col + ":" + j)) {
-          get(col, j);
-          break;
-        }
+  // A single neighbouring tile per idle slot. Discard obsolete work on map changes.
+  if ((R - L) * (B - T) < limit && !scheduled) {
+    const sx = x - w / 2 - L * side,
+      sy = y - h / 2 - T * side;
+    const requests = [];
+    if (sx < 85 && L > 0) for (let j = T; j < B; j++) requests.push([L - 1, j]);
+    if (R * side - x - w / 2 < 85 && R * side < m.w)
+      for (let j = T; j < B; j++) requests.push([R, j]);
+    if (sy < 85 && T > 0) for (let i = L; i < R; i++) requests.push([i, T - 1]);
+    if (B * side - y - h / 2 < 85 && B * side < m.h)
+      for (let i = L; i < R; i++) requests.push([i, B]);
+    const spare = limit - (R - L) * (B - T);
+    const next = requests
+      .slice(0, spare)
+      .find(([i, j]) => !pool.has(i + ":" + j));
+    if (next) {
+      scheduled = true;
+      const owner = generation;
+      idle(() => {
+        scheduled = false;
+        if (owner === generation && active === m) get(...next);
+      });
+    }
   }
+}
+let scheduled = false,
+  generation = 0;
+export function idle(fn) {
+  if (globalThis.requestIdleCallback) requestIdleCallback(fn, { timeout: 120 });
+  else requestAnimationFrame(() => setTimeout(fn, 0));
 }

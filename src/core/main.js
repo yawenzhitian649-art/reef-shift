@@ -1,6 +1,8 @@
+import { createJournal } from "../ui/journal.js";
+import { classic } from "../ui/theme.js";
 import { badge } from "../ui/icons.js";
 import { powers } from "../ui/power.js";
-import { actor, loaded } from "../ui/art.js";
+import { actor, loaded, warmDeck } from "../ui/art.js";
 import { audioState, audioSetup, sound } from "../ui/audio.js";
 audioSetup();
 import { inReach, gateName } from "../maps/equipment.js";
@@ -49,7 +51,9 @@ try {
     localStorage.getItem("orbit.preview.name") || "プレイヤー1";
 } catch {}
 const syncSettings = settings((m) => game.command(m));
+plan.addEventListener("change", () => warmDeck(maps[+plan.value]));
 function menu(m) {
+  warmDeck(m === "solo" || m === "create" ? maps[+plan.value] : null);
   plan.hidden = m === "join";
   $("#practice").hidden = m !== "solo";
   mode = m;
@@ -94,6 +98,8 @@ function action(el, fn) {
 }
 action($("#report"), () => game.command({ t: "report" }));
 function leave(error = "") {
+  journal.reset();
+  hud.classList.remove("overview");
   audioState(null);
   document.querySelector("#probe")?.close();
   powersUI.update(null, null);
@@ -230,6 +236,9 @@ function toggleMap() {
   previous = "";
 }
 $("#map").onclick = toggleMap;
+const journal = createJournal(hud, () => {
+  if (!map) toggleMap();
+});
 $("#suit").onclick = () => {
   $("#settings").click();
   $('[data-page="crewTab"]').click();
@@ -257,8 +266,11 @@ const palette = colors.map((color, i) => {
 });
 function receive(s, id) {
   audioState(s, id);
+  if (!s.playing && (s.mapId !== state?.mapId || state?.playing))
+    warmDeck(maps[s.mapId]);
   if (s.playing && state?.playing && s.job !== state.job) {
     dismiss();
+    journal.reset();
     resetRecords();
     notice("役職変更　" + lookup(s.job).name);
   }
@@ -274,7 +286,10 @@ function receive(s, id) {
     recruit.disabled = !!(s.wait || !s.recruitLeft || (cap && s.uses >= cap));
   }
   me = id;
-  if (!s.playing) resetRecords();
+  if (!s.playing) {
+    resetRecords();
+    journal.reset();
+  }
   sync(s);
   ops.hidden = !(
     solo ||
@@ -540,34 +555,42 @@ function frame(ms) {
     button.disabled = state.phase
       ? state.wait > 0 || empty || state.inRange === false
       : wait > 0;
-    $("footer").textContent = state.playing
+    const roomText = state.playing
       ? maps[state.mapId].roomAt(p.x, p.y)
       : "出発デッキ";
+    if ($("footer").textContent !== roomText)
+      $("footer").textContent = roomText;
+    const legacy = classic() || !state.playing;
+    let hint = "";
     const signature = done.join() + wait + map;
     if (previous !== signature) {
-      $("progress").max = done.length;
-      $("#count").textContent =
-        "完了したタスクの合計: " +
-        done.filter(Boolean).length +
-        "/" +
-        done.length;
-      $("#tasks").innerText = state.playing
-        ? "タスク：\n各室で使用・設備テスト (" +
+      if (legacy) {
+        $("progress").max = done.length;
+        $("#count").textContent =
+          "完了したタスクの合計: " +
           done.filter(Boolean).length +
           "/" +
-          jobs.length +
-          ")"
-        : checks.map((s, i) => (done[i] ? "✓ " : "○ ") + s).join("\n");
-      $("progress").value = done.filter(Boolean).length;
+          done.length;
+        $("#tasks").innerText = state.playing
+          ? "タスク：\n各室で使用・設備テスト (" +
+            done.filter(Boolean).length +
+            "/" +
+            jobs.length +
+            ")"
+          : checks.map((s, i) => (done[i] ? "✓ " : "○ ") + s).join("\n");
+        $("progress").value = done.filter(Boolean).length;
+      }
       const role = lookup(p.role);
       button.innerText = map ? "閉じる" : wait ? wait + "秒" : role.ability;
       previous = signature;
     }
     if (state.phase) {
       const [n, total] = state.progress;
-      $("progress").max = total || 1;
-      $("progress").value = n;
-      $("#count").textContent = "完了したタスクの合計: " + n + "/" + total;
+      if (legacy) {
+        $("progress").max = total || 1;
+        $("progress").value = n;
+        $("#count").textContent = "完了したタスクの合計: " + n + "/" + total;
+      }
       const room = maps[state.mapId].roomAt(p.x, p.y);
       const action = nearby(maps[state.mapId], p).label;
       const status =
@@ -590,48 +613,51 @@ function frame(ms) {
                       : state.tasks.length === state.order.length
                         ? "完了"
                         : "設備に近づいて使用";
-      const f = state.fault;
-      const alert = f
-        ? faults[f.id][0] +
-          " " +
-          f.left +
-          "秒　" +
-          (f.id === 4
-            ? gateName(f.door) + "・遠隔解錠"
-            : station(faults[f.id][1], state.mapId)) +
-          "　復旧 " +
-          f.count +
-          "/" +
-          f.needed +
-          (f.helped ? " 参加済" : " 使用") +
-          "\n"
-        : "";
-      const todo = state.order
-        .filter((i) => !state.tasks.includes(i))
-        .map((i) => {
-          const where = station(jobs[i][2], state.mapId);
-          return (
-            (inReach(maps[state.mapId], p, i) ? "▶ " : "") +
-            (i + 1) +
+      hint = status;
+      if (legacy) {
+        const f = state.fault;
+        const alert = f
+          ? faults[f.id][0] +
             " " +
-            where +
-            "　" +
-            jobs[i][0] +
-            (pending(i) ? "・途中" : "")
-          );
-        })
-        .join("\n");
-      $("#tasks").innerText =
-        (state.power?.notes.join("　") || "") +
-        (state.power?.notes.length ? "\n" : "") +
-        alert +
-        (state.out ? "観戦中　" : "") +
-        lookup(p.role).name +
-        "　" +
-        (f?.id === 1 ? "通信断" : status + "\n" + todo);
-      if (f?.id === 1) {
-        $("#count").textContent = "通信断";
-        $("progress").value = 0;
+            f.left +
+            "秒　" +
+            (f.id === 4
+              ? gateName(f.door) + "・遠隔解錠"
+              : station(faults[f.id][1], state.mapId)) +
+            "　復旧 " +
+            f.count +
+            "/" +
+            f.needed +
+            (f.helped ? " 参加済" : " 使用") +
+            "\n"
+          : "";
+        const todo = state.order
+          .filter((i) => !state.tasks.includes(i))
+          .map((i) => {
+            const where = station(jobs[i][2], state.mapId);
+            return (
+              (inReach(maps[state.mapId], p, i) ? "▶ " : "") +
+              (i + 1) +
+              " " +
+              where +
+              "　" +
+              jobs[i][0] +
+              (pending(i) ? "・途中" : "")
+            );
+          })
+          .join("\n");
+        $("#tasks").innerText =
+          (state.power?.notes.join("　") || "") +
+          (state.power?.notes.length ? "\n" : "") +
+          alert +
+          (state.out ? "観戦中　" : "") +
+          lookup(p.role).name +
+          "　" +
+          (f?.id === 1 ? "通信断" : status + "\n" + todo);
+        if (f?.id === 1) {
+          $("#count").textContent = "通信断";
+          $("progress").value = 0;
+        }
       }
       if (!button.hidden)
         button.innerText = empty
@@ -645,6 +671,12 @@ function frame(ms) {
                 lookup(p.role).ability +
                 (budget ? " 残" + (budget - state.uses) : "");
     }
+    for (const control of [button, $("#power")])
+      if (control && !control.hidden) {
+        const cool = String(control.textContent.includes("秒"));
+        if (control.dataset.cooling !== cool) control.dataset.cooling = cool;
+      }
+    journal.update(state, p, solo, map, lookup(p.role), hint);
     if (ms > noticeEnd && $("output").textContent) $("output").textContent = "";
   }
   draw(t, actors, me, state?.playing, map, state?.mapId);

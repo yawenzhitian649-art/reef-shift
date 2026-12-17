@@ -468,3 +468,20 @@ export function menuPanel(s, player, send, notice, lab = false) {
   }
   return true;
 }
+
+// Local checkpoint for the current client. Never attach it to another player's view.
+export function stepText(i) {
+  const m = records[i];
+  if (!m) return "";
+  const pc = Math.max(0, Math.min(100, Math.floor(m.percent || 0))) + "%";
+  return [
+    (m.pairs || []).length + "/4",
+    "",
+    m.value == null ? "" : m.value + "%",
+    (m.clean || []).length + "/6",
+    (m.n || 0) + "/5",
+    (m.up ? "2/2" : "1/2") + " " + pc,
+    pc,
+    m.odd != null ? "2/2" : "1/2 " + pc,
+  ][i];
+}

@@ -27,6 +27,22 @@ export function marks(c, m, p, z, overview) {
       c.fillRect(-38, 40, 19, 5);
       for (let k = 0; k < 4; k++) c.fillRect(k * 8 + 9, 40, 4, 5);
     }
+    if (overview && i === p.pin) {
+      c.strokeStyle = "#101927";
+      c.lineWidth = 9 / z;
+      c.beginPath();
+      c.arc(0, 0, 26 / z, 0, Math.PI * 2);
+      c.stroke();
+      c.strokeStyle = "#ffdd54";
+      c.lineWidth = 4 / z;
+      c.stroke();
+      c.fillStyle = "#ffdd54";
+      c.beginPath();
+      c.moveTo(0, -29 / z);
+      c.lineTo(-9 / z, -42 / z);
+      c.lineTo(9 / z, -42 / z);
+      c.fill();
+    }
     c.fillStyle = close ? "#55f3cc" : "#ffd467";
     c.strokeStyle = "#081728";
     c.lineWidth = r * 0.15;
@@ -46,6 +62,14 @@ export function marks(c, m, p, z, overview) {
       let label = jobs[i][0] + (close ? " ・ 使用" : "");
       const w = c.measureText(label).width + 12;
       reserved.push({ x: x - w / 2, y: y - (detailed ? 83 : 71), w, h: 34 });
+      c.save();
+      c.fillStyle = "#061929d9";
+      c.beginPath();
+      c.roundRect(-w / 2 - 5, -70, w + 10, 33, 8);
+      c.fill();
+      c.fillStyle = close ? "#64ffce" : "#ffdc78";
+      c.fillRect(-w / 2, -40, w, 3);
+      c.restore();
       c.strokeText(label, 0, -46);
       c.fillText(label, 0, -46);
     }
@@ -55,6 +79,13 @@ export function marks(c, m, p, z, overview) {
     const closed = p.closed === i;
     c.save();
     c.translate(x, y);
+    if (!overview) {
+      c.save();
+      c.fillStyle = closed ? "#ff7770" : "#5dffbd";
+      for (let n = -1; n <= 1; n++)
+        c.fillRect(n * 14 - 5, closed ? 0 : -34, 10, 4);
+      c.restore();
+    }
     if (!v) c.rotate(Math.PI / 2);
     c.fillStyle = closed ? "#ff624d" : "#4ee3bf";
     c.strokeStyle = "#06121e";

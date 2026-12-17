@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,subprocess,base64,csv,json
 from playwright.sync_api import sync_playwright
-base=Path('../review16')
+base=Path('../review17')
 for folder in ['tests','films','screens']:(base/folder).mkdir(parents=True,exist_ok=True)
 def page(b,w=960,h=540,solo=True):
  p=b.new_page(has_touch=True,viewport=dict(width=w,height=h))
@@ -18,7 +18,7 @@ def page(b,w=960,h=540,solo=True):
    return route.fulfill(body=s,content_type='application/javascript')
   if path=='src/core/main.js':
    s=file.read_text().replace('requestAnimationFrame(frame);','if(!window.manual)requestAnimationFrame(frame);')
-   s+='\nwindow.api={frame,receive,actors,meetingUI,simulate:(r,id,clock)=>{solo=false;host=id===0;game={command:m=>r.command(id,m,clock())}}};'
+   s+='\nwindow.api={frame,receive,actors,meetingUI,journal:typeof journal==="undefined"?null:journal,simulate:(r,id,clock)=>{solo=false;host=id===0;game={command:m=>r.command(id,m,clock())}}};'
    return route.fulfill(body=s,content_type='application/javascript')
   route.fulfill(path=file)
  p.route('http://orbit.test/**',serve)

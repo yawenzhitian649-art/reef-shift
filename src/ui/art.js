@@ -1,5 +1,5 @@
 import { nameplates } from "./nameplates.js";
-import { release } from "./tiles15.js";
+import { release, idle } from "./tiles15.js";
 import {
   interior,
   art,
@@ -16,17 +16,15 @@ import { shade } from "./sight.js";
 import { lounge, clearLounge } from "./lounge.js";
 import { installArt } from "../maps/artwork.js";
 import { maps } from "../maps/approved.js";
-const sheets = [
-  "01_small_medium_reference",
-  "02_large_reference",
-  "03_approved_art_ui",
-  "04_character_reference",
-].map((n) => {
-  let i = new Image();
-  let path = "docs/design/reference/" + n + ".png";
-  i.src = window.art?.[path] || path;
-  return i;
-});
+const sheets = [null, null, "03_approved_art_ui", "04_character_reference"].map(
+  (n) => {
+    if (!n) return null;
+    let i = new Image();
+    let path = "docs/design/reference/" + n + ".png";
+    i.src = window.art?.[path] || path;
+    return i;
+  },
+);
 const make = (w, h) => {
   let a = document.createElement("canvas");
   a.width = w;
@@ -223,7 +221,7 @@ function prepare(m) {
 }
 export const loaded = Promise.all([
   assetsReady,
-  ...sheets.map((i) => i.decode()),
+  ...sheets.filter(Boolean).map((i) => i.decode()),
 ]).then(() => {
   maps.forEach((m) => {
     if (!upgraded(m)) prepare(m);
@@ -267,7 +265,33 @@ function text(c, str, x, y, size) {
   c.strokeText(str, x, y);
   c.fillText(str, x, y);
 }
+let revision = 0;
+export function warmDeck(m) {
+  const ticket = ++revision;
+  if (!m) return;
+  loaded.then(() => {
+    if (ticket !== revision || !upgraded(m)) return;
+    const [x, y] = m.spawn,
+      queue = [];
+    for (let i = -2; i <= 2; i++)
+      for (let j = -1; j <= 1; j++) {
+        const u = x + 512 * i,
+          v = y + 512 * j;
+        if (u >= 0 && v >= 0 && u < m.w && v < m.h)
+          queue.push([u, v, i * i + j * j]);
+      }
+    queue.sort((a, b) => a[2] - b[2]);
+    function one() {
+      if (ticket !== revision || !queue.length) return;
+      const [u, v] = queue.shift();
+      interior(null, m, u, v, 0, 0, false);
+      if (queue.length) requestAnimationFrame(() => idle(one));
+    }
+    idle(one);
+  });
+}
 export function scene(c, m, actors, p, w, h, map, t) {
+  revision++;
   if (!m.layer && !upgraded(m)) return;
   const z = map ? Math.min(w / m.w, h / m.h) * 0.96 : Math.min(w, h) / 900;
   c.translate(w / 2, h / 2);
@@ -275,7 +299,7 @@ export function scene(c, m, actors, p, w, h, map, t) {
   c.translate(map ? -m.w / 2 : -p.x, map ? -m.h / 2 : 42 - p.y);
   if (upgraded(m)) {
     interior(c, m, p.x, p.y - 42, w / z, h / z, map);
-    transfers(c, m, actors);
+    transfers(c, m, actors, map ? null : [p.x, p.y, w / z, h / z]);
   } else {
     release();
     c.drawImage(m.layer, 0, 0, m.w, m.h);
@@ -334,7 +358,11 @@ export function scene(c, m, actors, p, w, h, map, t) {
     return;
   }
   const reserved = marks(c, m, p, z, false);
+  const onScreen = (x, y) =>
+    Math.abs(x - p.x) < w / (2 * z) + 115 &&
+    Math.abs(y - p.y + 42) < h / (2 * z) + 140;
   const canSee = (x, y) =>
+    onScreen(x, y) &&
     Math.hypot(x - p.x, y - p.y) < (p.vision || 810) &&
     m.visible(p.x, p.y, x, y);
   for (const [x, y] of m.vents)
@@ -342,6 +370,7 @@ export function scene(c, m, actors, p, w, h, map, t) {
       if (upgraded(m)) grate(c, x, y);
       else c.drawImage(sheets[2], 605, 177, 61, 39, x - 34, y - 20, 68, 40);
   for (const body of p.bodies || []) {
+    if (!onScreen(body.x, body.y)) continue;
     c.save();
     c.translate(body.x, body.y);
     c.rotate(-Math.PI / 2);

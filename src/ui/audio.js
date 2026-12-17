@@ -1,7 +1,15 @@
 import { theme, classic } from "./theme.js";
 // ORBIT SHIFT / all pitches, scores and envelopes composed for this project.
 const cues = {
-  get tap() { return classic() ? [760, 1150] : theme.tap; },
+  get tap() {
+    return classic() ? [760, 1150] : theme.tap;
+  },
+  get openLog() {
+    return theme.openLog;
+  },
+  get foldLog() {
+    return theme.foldLog;
+  },
   step: [108, 68],
   task: [430, 645],
   done: [523, 659, 784, 1047],
@@ -45,7 +53,7 @@ function tone(out, time, f, d, g, type = "sine", end = f) {
   o.stop(time + d + 0.01);
 }
 export function effect(out, name, t) {
-  const quick = ["tap", "task", "step"].includes(name),
+  const quick = ["tap", "task", "step", "openLog", "foldLog"].includes(name),
     alarm = ["report", "emergency", "fault"].includes(name);
   cues[name].forEach((f, i) => {
     const at = t + i * (quick ? 0.026 : alarm ? 0.143 : 0.115);
@@ -137,7 +145,7 @@ export function audioState(s, id) {
     if (!s.fault && prior.fault && s.phase === "field" && !stage)
       sound("repair");
     if (s.vent !== prior.vent && s.phase === "field" && !stage) sound("vent");
-    if (s.tasks?.length > prior.done) sound("done");
+    if (prior.fault?.id !== 1 && s.tasks?.length > prior.done) sound("done");
     if (s.meeting?.voted.includes(id) && !prior.voted) sound("vote");
     if (
       steps > prior.steps &&
@@ -202,7 +210,14 @@ export function audioSetup() {
     "pointerdown",
     (e) => {
       unlock();
-      if (e.target.closest("#console .rack")) sound("task");
+      if (e.target.closest("#flipTasks"))
+        sound(
+          e.target.closest("#flipTasks").getAttribute("aria-expanded") ===
+            "true"
+            ? "foldLog"
+            : "openLog",
+        );
+      else if (e.target.closest("#console .rack")) sound("task");
       else if (e.target.closest("button:enabled")) sound("tap");
     },
     true,

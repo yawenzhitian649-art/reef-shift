@@ -463,8 +463,8 @@ export class Match {
       turn: this.turn,
       out: p.out,
       vent: p.vent,
-      progress: this.progress(),
-      tasks: [...p.tasks],
+      progress: this.fault?.id===1 ? [0,0] : this.progress(),
+      tasks: this.fault?.id===1?[]:[...p.tasks],
       grace: this.alive().length <= 6 ? this.opt.grace : 0,
       order:
         (roleOf(p).tasks || (p.job === "madmate" && this.opt.madTasks)) &&

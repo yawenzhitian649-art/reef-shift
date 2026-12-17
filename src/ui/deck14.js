@@ -1,3 +1,4 @@
+import { lane, trim, mounting, cargoSeal } from "./finish17.js";
 import { tiles } from "./tiles15.js";
 import { rooms, cabins, decks } from "../maps/rooms14.js";
 const largeKeys =
@@ -106,6 +107,12 @@ export const assetsReady = Promise.all(
 );
 export const upgraded = (m) => m.id <= 2 && !m.fullArt;
 export function grate(c, x, y) {
+  c.save();
+  c.fillStyle = "#06182c99";
+  c.fillRect(x - 52, y - 26, 104, 58);
+  c.fillStyle = "#66ebd5";
+  c.fillRect(x - 32, y + 28, 64, 3);
+  c.restore();
   c.drawImage(art.vent, x - 50, y - 28, 100, 56);
 }
 function tile(c, k) {
@@ -175,6 +182,7 @@ function corridor(c, m, hit) {
         c.save();
         c.translate(x, y);
         c.rotate(Math.atan2(b - y, a - x));
+        lane(c, m, l, radius);
         for (let u = 105; u < l - 55; u += 202)
           for (const sign of [-1, 1]) {
             c.fillStyle = "#6ae6ff";
@@ -262,13 +270,7 @@ function paint(g, m, hit) {
         g.shadowBlur = 0;
       }
     }
-    g.font = "bold 31px sans-serif";
-    g.fillStyle = col + "bb";
-    g.fillText(
-      ["S", "M", "L"][m.id] + " / " + String(i + 1).padStart(2, "0"),
-      x + 69,
-      y + h - 58,
-    );
+    trim(g, m, r, i, col, art);
     if (m.id === 1 && i === 9) {
       for (const v of [y + 242, y + h - 235]) {
         g.drawImage(art.sill, x + 64, v, w - 128, 46);
@@ -331,6 +333,7 @@ function paint(g, m, hit) {
         continue;
       g.save();
       g.translate(x, y);
+      mounting(g, key, w, h, col, id);
       g.shadowColor = "#07142aac";
       g.shadowBlur = 11;
       g.shadowOffsetY = 10;
@@ -340,20 +343,33 @@ function paint(g, m, hit) {
       } else if (key === "bed") {
         g.drawImage(image, -w / 2, -h / 2, w, h);
       } else g.drawImage(image, -w / 2, -h / 2, w, h);
+      g.shadowBlur = 0;
+      g.shadowOffsetY = 0;
+      cargoSeal(g, key, w, h, id);
       g.restore();
     }
     g.restore();
   });
 }
-export function transfers(c, m, actors) {
+export function transfers(c, m, actors, view) {
+  const visible = (x, y, pad = 85) =>
+    !view ||
+    (Math.abs(x - view[0]) < view[2] / 2 + pad &&
+      Math.abs(y - view[1]) < view[3] / 2 + pad + 45);
   if (m.id !== 2) return;
   for (const [i, pair] of m.links.entries()) {
     if (i < 3) {
-      for (const [x, y] of pair)
+      for (const [x, y] of pair) {
+        if (!visible(x, y)) continue;
         c.drawImage(art.ladder, x - 58, y - 45, 116, 90);
+        c.fillStyle = "#ffdd81";
+        for (const sign of [-1, 1])
+          c.fillRect(x + sign * 61 - 2, y - 24, 4, 48);
+      }
       continue;
     }
     const [[left, y], [right]] = pair;
+    if (!visible((left + right) / 2, y, (right - left) / 2 + 115)) continue;
     c.save();
     for (const dy of [-36, 36]) {
       c.fillStyle = "#42536b";
@@ -368,6 +384,8 @@ export function transfers(c, m, actors) {
       ? Math.max(left, Math.min(right, rider.x))
       : (left + right) * 0.5;
     c.drawImage(art.shuttle, u - 99, y - 54, 198, 108);
+    c.fillStyle = rider ? "#ffda70" : "#98fff1";
+    c.fillRect(u - 36, y - 49, 72, 4);
     c.restore();
   }
 }
@@ -396,7 +414,12 @@ function sills(g, m, room, x, y, w, h) {
         if (open && start === null) start = n;
         if (!open && start !== null) {
           if (n - start > 74) {
-            cuts.push([u + start * d, v + start * e, Math.atan2(e, d), n - start]);
+            cuts.push([
+              u + start * d,
+              v + start * e,
+              Math.atan2(e, d),
+              n - start,
+            ]);
           }
           start = null;
         }
@@ -404,11 +427,13 @@ function sills(g, m, room, x, y, w, h) {
     }
     openings.set(room, cuts);
   }
-  for (const [u,v,angle,length] of cuts) {
+  for (const [u, v, angle, length] of cuts) {
     g.save();
-    g.translate(u,v);
+    g.translate(u, v);
     g.rotate(angle);
     g.drawImage(art.sill, 0, -3, length, 30);
+    g.fillStyle = "#affff2";
+    for (const a of [5, length - 23]) g.fillRect(a, 21, 18, 4);
     g.restore();
   }
 }
